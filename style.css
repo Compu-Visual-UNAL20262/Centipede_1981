@@ -217,9 +217,10 @@ body {
   transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
-.tool-btn:hover:not(:disabled) {
+.tool-btn:hover:not(:disabled):not(.is-active):not(.is-warning) {
   color: var(--text);
   border-color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .tool-btn:disabled {
@@ -241,10 +242,22 @@ body {
   border-color: var(--accent-primary);
 }
 
+.tool-btn.is-active:hover:not(:disabled) {
+  color: #121110;
+  background: var(--accent-primary);
+  border-color: var(--text);
+}
+
 .tool-btn.is-warning {
   color: var(--danger);
   border-color: rgba(229, 83, 106, 0.5);
   background: rgba(229, 83, 106, 0.1);
+}
+
+.tool-btn.is-warning:hover:not(:disabled) {
+  color: #f48395;
+  border-color: var(--danger);
+  background: rgba(229, 83, 106, 0.18);
 }
 
 /* ─── Main Layout ────────────────────────────────────────────────── */
