@@ -82,18 +82,17 @@ class Player {
   handleMovement() {
     let moveX = 0;
     let moveY = 0;
-    const touch = (typeof window !== 'undefined' && window.touchInput) ? window.touchInput : {};
 
-    if (keyIsDown(LEFT_ARROW) || touch.left) {
+    if (keyIsDown(LEFT_ARROW)) {
       moveX -= this.speed;
     }
-    if (keyIsDown(RIGHT_ARROW) || touch.right) {
+    if (keyIsDown(RIGHT_ARROW)) {
       moveX += this.speed;
     }
-    if (keyIsDown(UP_ARROW) || touch.up) {
+    if (keyIsDown(UP_ARROW)) {
       moveY -= this.speed;
     }
-    if (keyIsDown(DOWN_ARROW) || touch.down) {
+    if (keyIsDown(DOWN_ARROW)) {
       moveY += this.speed;
     }
 

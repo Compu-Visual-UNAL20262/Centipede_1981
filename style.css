@@ -25,7 +25,6 @@
   --muted: #8a8a93;
   --danger: #e5536a;
   --accent-primary: #00ff66;
-  --accent-secondary: #ffffc1;
   --radius: 8px;
   --font-display: "Silkscreen", ui-monospace, monospace;
   --font-ui: "Space Grotesk", system-ui, -apple-system, sans-serif;
@@ -57,7 +56,7 @@ body {
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }
@@ -65,8 +64,9 @@ body {
 .arcade-shell {
   width: 100%;
   max-width: 1080px;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 20px 24px 32px;
+  padding: 20px 24px 28px;
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -129,14 +129,18 @@ body {
   transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
-.tool-btn:hover {
+.tool-btn:hover:not(:disabled) {
   color: var(--text);
   background: rgba(255, 255, 255, 0.04);
 }
 
+.tool-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .tool-btn:focus-visible,
-.pad-btn:focus-visible,
-.action-btn:focus-visible {
+.arcade-footer a:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
@@ -374,100 +378,57 @@ kbd {
   font-weight: 600;
 }
 
-/* ─── Touch Controls ─────────────────────────────────────────────── */
-.touch-controls {
-  display: none;
-  width: min(100%, 580px);
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--line);
+/* ─── Footer & Credits ───────────────────────────────────────────── */
+.arcade-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
+  gap: 8px 20px;
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 
-.arcade-shell.show-touch .touch-controls {
-  display: flex;
-}
-
-@media (pointer: coarse) {
-  .touch-controls {
-    display: flex;
-  }
-}
-
-.joystick {
-  position: relative;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--line);
-  touch-action: none;
-  flex-shrink: 0;
-}
-
-.joystick-knob {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid var(--line-strong);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  transition: transform 80ms ease, background-color 120ms ease;
-}
-
-.joystick.is-active .joystick-knob {
-  transition: none;
-  background: var(--accent-primary);
-  border-color: transparent;
-}
-
-.touch-actions {
+.footer-credits {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  min-width: 132px;
+  gap: 2px;
 }
 
-.action-btn {
-  font-family: inherit;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  border-radius: var(--radius);
-  cursor: pointer;
-  touch-action: none;
-  transition: background-color 120ms ease, opacity 120ms ease;
+.footer-credits p {
+  margin: 0;
 }
 
-.action-secondary {
-  padding: 8px 12px;
-  font-size: 0.72rem;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--line);
+.footer-title {
   color: var(--text);
+  font-weight: 500;
 }
 
-.action-fire {
-  padding: 16px;
-  font-size: 0.875rem;
-  color: #0b0b0d;
-  background: var(--accent-primary);
-  border: 1px solid transparent;
+.footer-team strong {
+  color: var(--text);
+  font-weight: 500;
 }
 
-.action-fire.is-pressed,
-.action-fire:active {
-  opacity: 0.85;
+.footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.arcade-footer a {
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+.arcade-footer a:hover {
+  color: var(--accent-primary);
+  border-bottom-color: var(--accent-primary);
 }
 
 /* ─── Reduced FX / Reduced Motion ────────────────────────────────── */
@@ -482,6 +443,7 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -535,15 +497,5 @@ kbd {
   .tool-btn {
     padding: 5px 9px;
     font-size: 0.75rem;
-  }
-
-  .joystick {
-    width: 108px;
-    height: 108px;
-  }
-
-  .joystick-knob {
-    width: 42px;
-    height: 42px;
   }
 }

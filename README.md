@@ -43,7 +43,6 @@ Alongside the centipede, players contend with hazardous side-spiders, falling fl
 | **M** | Mute or unmute all game audio (saved in `localStorage`) |
 | **C** | Toggle CRT scanlines overlay |
 | **V** | Toggle reduced visual FX mode (disables screen shake & particles) |
-| **Touch D-Pad / Fire** | Automatically shown on touch devices or via the **Táctil** toolbar toggle |
 
 ### Core Mechanics & Scoring System
 - **The Mushroom Garden:** Mushrooms require 4 hits to destroy, updating damage frames on each strike (+1 point on destruction) and acting as barriers that redirect enemies.

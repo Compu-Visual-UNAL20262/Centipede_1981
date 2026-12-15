@@ -151,15 +151,13 @@ const MIN_CENTIPEDE_SPEED = 3;
 const SOUND_PATHS = {
   dead: 'assets/Dead.wav',
   shoot: 'assets/Shoot.wav',
-  spider: 'assets/Spider.wav',
-  track: 'assets/Track.wav'
+  spider: 'assets/Spider.wav'
 };
 
 const SOUNDS = {
   dead: typeof Audio !== 'undefined' ? new Audio(SOUND_PATHS.dead) : null,
   shoot: typeof Audio !== 'undefined' ? new Audio(SOUND_PATHS.shoot) : null,
-  spider: typeof Audio !== 'undefined' ? new Audio(SOUND_PATHS.spider) : null,
-  track: typeof Audio !== 'undefined' ? new Audio(SOUND_PATHS.track) : null
+  spider: typeof Audio !== 'undefined' ? new Audio(SOUND_PATHS.spider) : null
 };
 
 const gameAudio = {

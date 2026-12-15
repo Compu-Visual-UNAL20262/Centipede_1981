@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Centipede (1981) — Remake arcade en p5.js con estética minimalista, efectos CRT opcionales, sonido controlable y soporte táctil.">
+  <meta name="description" content="Centipede (1981) — Remake arcade minimalista en p5.js con efectos CRT opcionales y sonido controlable.">
   <meta name="theme-color" content="#0b0b0d">
   <title>Centipede (1981)</title>
   <link rel="preload" href="assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b0b0d'/%3E%3Crect x='4' y='3' width='8' height='4' fill='%2300ff66'/%3E%3Crect x='3' y='5' width='10' height='3' fill='%2300ff66'/%3E%3Crect x='5' y='5' width='2' height='2' fill='%23ff2ec4'/%3E%3Crect x='9' y='5' width='2' height='2' fill='%23ff2ec4'/%3E%3Crect x='6' y='8' width='4' height='5' fill='%23ffffc1'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
-  <script src="lib/p5.js"></script>
-  <script src="constants.js"></script>
-  <script src="GridManager.js"></script>
-  <script src="Mushroom.js"></script>
-  <script src="Player.js"></script>
-  <script src="Bullet.js"></script>
-  <script src="CentipedeSegment.js"></script>
-  <script src="Centipede.js"></script>
-  <script src="Spider.js"></script>
-  <script src="Explosion.js"></script>
-  <script src="Flea.js"></script>
-  <script src="sketch.js"></script>
+  <script defer src="lib/p5.js"></script>
+  <script defer src="constants.js"></script>
+  <script defer src="GridManager.js"></script>
+  <script defer src="Mushroom.js"></script>
+  <script defer src="Player.js"></script>
+  <script defer src="Bullet.js"></script>
+  <script defer src="CentipedeSegment.js"></script>
+  <script defer src="Centipede.js"></script>
+  <script defer src="Spider.js"></script>
+  <script defer src="Explosion.js"></script>
+  <script defer src="Flea.js"></script>
+  <script defer src="sketch.js"></script>
 </head>
 <body>
   <div class="arcade-shell" id="arcade-shell">
@@ -32,10 +32,10 @@
       </div>
 
       <div class="toolbar" role="toolbar" aria-label="Opciones del juego">
-        <button type="button" id="btn-pause" class="tool-btn" aria-pressed="false" title="Pausar o reanudar (P / Esc)">
+        <button type="button" id="btn-pause" class="tool-btn" aria-pressed="false" disabled title="Pausar o reanudar (P / Esc)">
           <span class="btn-dot" aria-hidden="true"></span>Pausa
         </button>
-        <button type="button" id="btn-mute" class="tool-btn is-active" aria-pressed="false" title="Silenciar o activar sonido (M)">
+        <button type="button" id="btn-mute" class="tool-btn is-active" aria-pressed="true" title="Silenciar o activar sonido (M)">
           <span class="btn-dot" aria-hidden="true"></span>Sonido
         </button>
         <button type="button" id="btn-crt" class="tool-btn is-active" aria-pressed="true" title="Efecto monitor CRT (C)">
@@ -43,9 +43,6 @@
         </button>
         <button type="button" id="btn-fx" class="tool-btn is-active" aria-pressed="true" title="Efectos visuales y vibración (V)">
           <span class="btn-dot" aria-hidden="true"></span>FX
-        </button>
-        <button type="button" id="btn-touch" class="tool-btn" aria-pressed="false" title="Mostrar controles táctiles">
-          <span class="btn-dot" aria-hidden="true"></span>Táctil
         </button>
       </div>
     </header>
@@ -61,17 +58,6 @@
 
         <div id="audio-hint" class="audio-hint" hidden>
           Haz clic en el juego o presiona una tecla para habilitar el audio.
-        </div>
-
-        <div id="touch-controls" class="touch-controls" aria-label="Controles táctiles">
-          <div class="joystick" id="touch-joystick" aria-label="Joystick de movimiento">
-            <div class="joystick-knob" id="touch-joystick-knob" aria-hidden="true"></div>
-          </div>
-
-          <div class="touch-actions">
-            <button type="button" id="btn-touch-start" class="action-btn action-secondary">START / PAUSA</button>
-            <button type="button" class="action-btn action-fire" data-input="fire" aria-label="Disparar">DISPARO</button>
-          </div>
         </div>
       </section>
 
@@ -124,6 +110,22 @@
         </div>
       </aside>
     </main>
+
+    <footer class="arcade-footer">
+      <div class="footer-credits">
+        <p class="footer-title">Centipede (1981) · Remake en p5.js</p>
+        <p class="footer-team">
+          Créditos: <strong>Farid</strong>, <strong>Daniela</strong>, <strong>Ángel</strong> y <strong>Nicolás</strong>
+          <span aria-hidden="true">·</span>
+          Computación Visual UNAL
+        </p>
+      </div>
+      <div class="footer-meta">
+        <span>Tributo al clásico de Atari (1981)</span>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/Compu-Visual-UNAL20262/Centipede_1981" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </footer>
 
     <div id="sr-announcer" class="sr-only" aria-live="polite"></div>
   </div>

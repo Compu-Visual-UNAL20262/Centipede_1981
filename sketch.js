@@ -38,19 +38,8 @@ let bannerColor = '#00ff66';
 
 let crtEnabled = true;
 let reducedFX = false;
-let touchVisible = false;
 let uiInitialized = false;
 let lastHudSnapshot = { state: '', level: -1, score: -1, high: -1 };
-
-if (typeof window !== 'undefined') {
-  window.touchInput = {
-    left: false,
-    right: false,
-    up: false,
-    down: false,
-    fire: false
-  };
-}
 
 function getLevelAccent() {
   const idx = (currentLevel - 1) % LEVEL_ACCENT_COLORS.length;
@@ -60,9 +49,7 @@ function getLevelAccent() {
 function applyLevelThemeToDOM() {
   if (typeof document === 'undefined') return;
   const accent = getLevelAccent();
-  const root = document.documentElement;
-  root.style.setProperty('--accent-primary', accent.primary);
-  root.style.setProperty('--accent-secondary', accent.secondary);
+  document.documentElement.style.setProperty('--accent-primary', accent.primary);
 }
 
 function loadPersistedState() {
@@ -81,7 +68,6 @@ function loadPersistedState() {
       if (typeof s.muted === 'boolean') gameAudio.setMuted(s.muted);
       if (typeof s.crtEnabled === 'boolean') crtEnabled = s.crtEnabled;
       if (typeof s.reducedFX === 'boolean') reducedFX = s.reducedFX;
-      if (typeof s.touchVisible === 'boolean') touchVisible = s.touchVisible;
     }
   } catch (e) {
     // Ignore storage access issues in restricted contexts
@@ -95,8 +81,7 @@ function saveSettings() {
       JSON.stringify({
         muted: gameAudio.muted,
         crtEnabled,
-        reducedFX,
-        touchVisible
+        reducedFX
       })
     );
   } catch (e) {}
@@ -352,8 +337,7 @@ function updateGameplay() {
     }
   }
 
-  const touchFiring = typeof window !== 'undefined' && window.touchInput && window.touchInput.fire;
-  if (keyIsDown(' ') || keyIsDown(32) || touchFiring) {
+  if (keyIsDown(' ') || keyIsDown(32)) {
     player.shoot(bulletSprite);
   }
 
@@ -1057,12 +1041,6 @@ function toggleReducedFX() {
   syncDOMState();
 }
 
-function toggleTouchControls() {
-  touchVisible = !touchVisible;
-  saveSettings();
-  syncDOMState();
-}
-
 function syncDOMState() {
   if (typeof document === 'undefined') return;
 
@@ -1072,11 +1050,9 @@ function syncDOMState() {
   const btnMute = document.getElementById('btn-mute');
   const btnCrt = document.getElementById('btn-crt');
   const btnFx = document.getElementById('btn-fx');
-  const btnTouch = document.getElementById('btn-touch');
 
   if (shell) {
     shell.classList.toggle('reduced-fx', reducedFX);
-    shell.classList.toggle('show-touch', touchVisible);
   }
 
   if (bezel) {
@@ -1085,6 +1061,8 @@ function syncDOMState() {
 
   if (btnPause) {
     const isPaused = gameState === 'PAUSED';
+    const canPause = gameState === 'INGAME' || gameState === 'PAUSED';
+    btnPause.disabled = !canPause;
     btnPause.classList.toggle('is-active', isPaused);
     btnPause.setAttribute('aria-pressed', String(isPaused));
   }
@@ -1093,7 +1071,7 @@ function syncDOMState() {
     const activeSound = !gameAudio.muted;
     btnMute.classList.toggle('is-active', activeSound);
     btnMute.classList.toggle('is-warning', gameAudio.muted);
-    btnMute.setAttribute('aria-pressed', String(gameAudio.muted));
+    btnMute.setAttribute('aria-pressed', String(activeSound));
   }
 
   if (btnCrt) {
@@ -1106,11 +1084,6 @@ function syncDOMState() {
     const fxOn = !reducedFX;
     btnFx.classList.toggle('is-active', fxOn);
     btnFx.setAttribute('aria-pressed', String(fxOn));
-  }
-
-  if (btnTouch) {
-    btnTouch.classList.toggle('is-active', touchVisible);
-    btnTouch.setAttribute('aria-pressed', String(touchVisible));
   }
 }
 
@@ -1165,20 +1138,6 @@ function initUIControls() {
   bindClick('btn-mute', toggleMute);
   bindClick('btn-crt', toggleCRT);
   bindClick('btn-fx', toggleReducedFX);
-  bindClick('btn-touch', toggleTouchControls);
-
-  const touchStartBtn = document.getElementById('btn-touch-start');
-  if (touchStartBtn) {
-    touchStartBtn.addEventListener('click', () => {
-      gameAudio.markUnlocked();
-      if (gameState === 'START' || gameState === 'ENDGAME') {
-        startNewGame();
-      } else {
-        togglePause();
-      }
-      touchStartBtn.blur();
-    });
-  }
 
   const canvasHolder = document.getElementById('canvas-holder');
   if (canvasHolder) {
@@ -1187,92 +1146,6 @@ function initUIControls() {
       if (gameState === 'START' || gameState === 'ENDGAME') {
         startNewGame();
       }
-    });
-  }
-
-  // Bind D-pad and Fire pointer controls
-  const inputButtons = document.querySelectorAll('[data-input]');
-  inputButtons.forEach((btn) => {
-    const dir = btn.getAttribute('data-input');
-    if (!dir) return;
-
-    const setPressed = (pressed) => {
-      if (window.touchInput && dir in window.touchInput) {
-        window.touchInput[dir] = pressed;
-      }
-      btn.classList.toggle('is-pressed', pressed);
-    };
-
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      gameAudio.markUnlocked();
-      setPressed(true);
-    });
-    btn.addEventListener('pointerup', () => setPressed(false));
-    btn.addEventListener('pointercancel', () => setPressed(false));
-    btn.addEventListener('pointerleave', () => setPressed(false));
-  });
-
-  // Bind virtual joystick for touch movement
-  const joystick = document.getElementById('touch-joystick');
-  const joystickKnob = document.getElementById('touch-joystick-knob');
-  if (joystick && joystickKnob) {
-    let activePointerId = null;
-
-    const resetJoystick = () => {
-      activePointerId = null;
-      joystick.classList.remove('is-active');
-      joystickKnob.style.transform = 'translate(-50%, -50%)';
-      if (window.touchInput) {
-        window.touchInput.left = false;
-        window.touchInput.right = false;
-        window.touchInput.up = false;
-        window.touchInput.down = false;
-      }
-    };
-
-    const updateJoystick = (clientX, clientY) => {
-      const rect = joystick.getBoundingClientRect();
-      const maxRadius = Math.max(1, rect.width / 2 - joystickKnob.offsetWidth / 2);
-      let dx = clientX - (rect.left + rect.width / 2);
-      let dy = clientY - (rect.top + rect.height / 2);
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxRadius) {
-        const scale = maxRadius / dist;
-        dx *= scale;
-        dy *= scale;
-      }
-      joystickKnob.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px))`;
-
-      const deadzone = maxRadius * 0.28;
-      if (window.touchInput) {
-        window.touchInput.left = dx < -deadzone;
-        window.touchInput.right = dx > deadzone;
-        window.touchInput.up = dy < -deadzone;
-        window.touchInput.down = dy > deadzone;
-      }
-    };
-
-    joystick.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      gameAudio.markUnlocked();
-      activePointerId = e.pointerId;
-      joystick.setPointerCapture(e.pointerId);
-      joystick.classList.add('is-active');
-      updateJoystick(e.clientX, e.clientY);
-    });
-
-    joystick.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== activePointerId) return;
-      e.preventDefault();
-      updateJoystick(e.clientX, e.clientY);
-    });
-
-    joystick.addEventListener('pointerup', (e) => {
-      if (e.pointerId === activePointerId) resetJoystick();
-    });
-    joystick.addEventListener('pointercancel', (e) => {
-      if (e.pointerId === activePointerId) resetJoystick();
     });
   }
 
