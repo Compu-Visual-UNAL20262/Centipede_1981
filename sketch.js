@@ -1213,6 +1213,69 @@ function initUIControls() {
     btn.addEventListener('pointerleave', () => setPressed(false));
   });
 
+  // Bind virtual joystick for touch movement
+  const joystick = document.getElementById('touch-joystick');
+  const joystickKnob = document.getElementById('touch-joystick-knob');
+  if (joystick && joystickKnob) {
+    let activePointerId = null;
+
+    const resetJoystick = () => {
+      activePointerId = null;
+      joystick.classList.remove('is-active');
+      joystickKnob.style.transform = 'translate(-50%, -50%)';
+      if (window.touchInput) {
+        window.touchInput.left = false;
+        window.touchInput.right = false;
+        window.touchInput.up = false;
+        window.touchInput.down = false;
+      }
+    };
+
+    const updateJoystick = (clientX, clientY) => {
+      const rect = joystick.getBoundingClientRect();
+      const maxRadius = Math.max(1, rect.width / 2 - joystickKnob.offsetWidth / 2);
+      let dx = clientX - (rect.left + rect.width / 2);
+      let dy = clientY - (rect.top + rect.height / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        const scale = maxRadius / dist;
+        dx *= scale;
+        dy *= scale;
+      }
+      joystickKnob.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px))`;
+
+      const deadzone = maxRadius * 0.28;
+      if (window.touchInput) {
+        window.touchInput.left = dx < -deadzone;
+        window.touchInput.right = dx > deadzone;
+        window.touchInput.up = dy < -deadzone;
+        window.touchInput.down = dy > deadzone;
+      }
+    };
+
+    joystick.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      gameAudio.markUnlocked();
+      activePointerId = e.pointerId;
+      joystick.setPointerCapture(e.pointerId);
+      joystick.classList.add('is-active');
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    joystick.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== activePointerId) return;
+      e.preventDefault();
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    joystick.addEventListener('pointerup', (e) => {
+      if (e.pointerId === activePointerId) resetJoystick();
+    });
+    joystick.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === activePointerId) resetJoystick();
+    });
+  }
+
   // Prevent arrow keys & space from scrolling the viewport
   window.addEventListener('keydown', (e) => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
