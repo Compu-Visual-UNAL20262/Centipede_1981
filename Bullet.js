@@ -69,4 +69,13 @@ class Bullet {
   getHeight() {
     return this.height;
   }
+
+  getBounds() {
+    return {
+      x: this.x,
+      y: this.y,
+      w: this.width,
+      h: this.height
+    };
+  }
 }

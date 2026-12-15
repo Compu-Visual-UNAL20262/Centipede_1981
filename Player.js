@@ -50,29 +50,25 @@ class Player {
     img.updatePixels();
   }
 
+  getBounds(x = this.x, y = this.y) {
+    return {
+      x: x + this.hitboxOffsetX,
+      y: y + this.hitboxOffsetY,
+      w: this.hitboxWidth,
+      h: this.hitboxHeight
+    };
+  }
+
   checkMushroomCollision(testX, testY) {
     if (typeof mushrooms === 'undefined' || !Array.isArray(mushrooms)) return null;
 
-    const boxLeft = testX + this.hitboxOffsetX;
-    const boxRight = boxLeft + this.hitboxWidth;
-    const boxTop = testY + this.hitboxOffsetY;
-    const boxBottom = boxTop + this.hitboxHeight;
+    const playerBounds = this.getBounds(testX, testY);
 
     for (let i = 0; i < mushrooms.length; i++) {
       const m = mushrooms[i];
       if (!m || m.health <= 0) continue;
 
-      const mLeft = m.x;
-      const mRight = m.x + TILE_SIZE;
-      const mTop = m.y;
-      const mBottom = m.y + TILE_SIZE;
-
-      if (
-        boxLeft < mRight &&
-        boxRight > mLeft &&
-        boxTop < mBottom &&
-        boxBottom > mTop
-      ) {
+      if (rectsOverlap(playerBounds, m.getBounds())) {
         return m;
       }
     }
@@ -165,10 +161,7 @@ class Player {
   checkEnemyCollision() {
     if (this.isDying || this.invulnerableTimer > 0) return;
 
-    const pBoxLeft = this.x + this.hitboxOffsetX;
-    const pBoxRight = pBoxLeft + this.hitboxWidth;
-    const pBoxTop = this.y + this.hitboxOffsetY;
-    const pBoxBottom = pBoxTop + this.hitboxHeight;
+    const playerBounds = this.getBounds();
 
     // Centipede collision
     if (typeof centipedes !== 'undefined' && Array.isArray(centipedes)) {
@@ -180,17 +173,7 @@ class Player {
           const seg = centipede.segments[j];
           if (!seg) continue;
 
-          const segLeft = seg.x;
-          const segRight = seg.x + TILE_SIZE;
-          const segTop = seg.y;
-          const segBottom = seg.y + TILE_SIZE;
-
-          if (
-            pBoxLeft < segRight &&
-            pBoxRight > segLeft &&
-            pBoxTop < segBottom &&
-            pBoxBottom > segTop
-          ) {
+          if (rectsOverlap(playerBounds, seg.getBounds())) {
             this.die();
             return;
           }
@@ -211,17 +194,7 @@ class Player {
       const sp = spiderList[k];
       if (!sp || sp.isActive === false || sp.alive === false || sp.isDead === true) continue;
 
-      const spX = typeof sp.getX === 'function' ? sp.getX() : sp.x;
-      const spY = typeof sp.getY === 'function' ? sp.getY() : sp.y;
-      const spW = typeof sp.getWidth === 'function' ? sp.getWidth() : (sp.width || sp.w || TILE_SIZE);
-      const spH = typeof sp.getHeight === 'function' ? sp.getHeight() : (sp.height || sp.h || TILE_SIZE);
-
-      if (
-        pBoxLeft < spX + spW &&
-        pBoxRight > spX &&
-        pBoxTop < spY + spH &&
-        pBoxBottom > spY
-      ) {
+      if (rectsOverlap(playerBounds, sp.getBounds())) {
         this.die();
         return;
       }
@@ -240,17 +213,7 @@ class Player {
       const fl = fleaList[f];
       if (!fl || fl.isActive === false) continue;
 
-      const flX = typeof fl.getX === 'function' ? fl.getX() : fl.x;
-      const flY = typeof fl.getY === 'function' ? fl.getY() : fl.y;
-      const flW = typeof fl.getWidth === 'function' ? fl.getWidth() : (fl.width || TILE_SIZE);
-      const flH = typeof fl.getHeight === 'function' ? fl.getHeight() : (fl.height || TILE_SIZE);
-
-      if (
-        pBoxLeft < flX + flW &&
-        pBoxRight > flX &&
-        pBoxTop < flY + flH &&
-        pBoxBottom > flY
-      ) {
+      if (rectsOverlap(playerBounds, fl.getBounds())) {
         this.die();
         return;
       }
@@ -359,7 +322,6 @@ class Player {
 
     const bulletWidth = PLAYER_SPRITES.bullet.w * SPRITE_SCALE;
     const bulletSpawnX = this.x + Math.floor(this.width / 2) - Math.floor(bulletWidth / 2);
-    const bulletCenterX = bulletSpawnX + bulletWidth / 2;
 
     const scanEntities = (entityList) => {
       if (!entityList || !Array.isArray(entityList)) return;
@@ -370,20 +332,23 @@ class Player {
         if (entity.isActive === false || entity.isDestroyed === true || entity.alive === false) continue;
         if (typeof entity.health === 'number' && entity.health <= 0) continue;
 
-        const entX = typeof entity.getX === 'function' ? entity.getX() : entity.x;
-        const entY = typeof entity.getY === 'function' ? entity.getY() : entity.y;
-        if (typeof entX !== 'number' || typeof entY !== 'number') continue;
+        const bounds = typeof entity.getBounds === 'function'
+          ? entity.getBounds()
+          : {
+              x: typeof entity.getX === 'function' ? entity.getX() : entity.x,
+              y: typeof entity.getY === 'function' ? entity.getY() : entity.y,
+              w: typeof entity.getWidth === 'function' ? entity.getWidth() : (entity.width || entity.w || TILE_SIZE),
+              h: typeof entity.getHeight === 'function' ? entity.getHeight() : (entity.height || entity.h || TILE_SIZE)
+            };
+        if (typeof bounds.x !== 'number' || typeof bounds.y !== 'number') continue;
 
-        const entWidth = typeof entity.getWidth === 'function' ? entity.getWidth() : (entity.width || entity.w || TILE_SIZE);
-        const entHeight = typeof entity.getHeight === 'function' ? entity.getHeight() : (entity.height || entity.h || TILE_SIZE);
-
-        const entCenterX = entX + entWidth / 2;
-
-        const inBulletPath = Math.abs(bulletCenterX - entCenterX) < COLLISION_RADIUS;
-        const isAbove = (entY + entHeight / 2) < this.y;
+        const inBulletPath =
+          bulletSpawnX < bounds.x + bounds.w &&
+          bulletSpawnX + bulletWidth > bounds.x;
+        const isAbove = (bounds.y + bounds.h / 2) < this.y;
 
         if (inBulletPath && isAbove) {
-          const distanceY = Math.max(0, this.y - (entY + entHeight));
+          const distanceY = Math.max(0, this.y - (bounds.y + bounds.h));
           if (distanceY < minDistance) {
             minDistance = distanceY;
           }

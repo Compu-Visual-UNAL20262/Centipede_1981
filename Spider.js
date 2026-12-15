@@ -20,6 +20,14 @@ class Spider {
         ];
 
         this.spriteIndex = 0;
+
+        const firstSprite = this.sprites[0];
+        this.width = firstSprite && typeof firstSprite.width === 'number'
+            ? firstSprite.width * SPRITE_SCALE
+            : SPIDER_SPRITES.spiderA.w * SPRITE_SCALE;
+        this.height = firstSprite && typeof firstSprite.height === 'number'
+            ? firstSprite.height * SPRITE_SCALE
+            : SPIDER_SPRITES.spiderA.h * SPRITE_SCALE;
     }
 
     update(){
@@ -78,5 +86,22 @@ class Spider {
         if (this.spriteIndex >= this.sprites.length) {
         this.spriteIndex = 0;
         }
+    }
+
+    getBounds() {
+        const currentSprite = this.sprites && this.sprites[this.spriteIndex];
+        const w = currentSprite && typeof currentSprite.width === 'number'
+            ? currentSprite.width * SPRITE_SCALE
+            : this.width;
+        const h = currentSprite && typeof currentSprite.height === 'number'
+            ? currentSprite.height * SPRITE_SCALE
+            : this.height;
+
+        return {
+            x: this.x,
+            y: this.y,
+            w,
+            h
+        };
     }
 }

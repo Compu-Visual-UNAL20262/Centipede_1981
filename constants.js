@@ -9,8 +9,16 @@ const CANVAS_HEIGHT = ROWS * TILE_SIZE;
 // Top Y boundary for player movement (restricted to bottom area)
 const PLAYER_AREA_Y = ROWS * 0.75 * TILE_SIZE;
 
-// General collision radius for p5.dist() checks
-const COLLISION_RADIUS = 8;
+// Unified AABB collision helper for entity bounds ({ x, y, w, h })
+function rectsOverlap(a, b) {
+  if (!a || !b) return false;
+  return (
+    a.x < b.x + b.w &&
+    a.x + a.w > b.x &&
+    a.y < b.y + b.h &&
+    a.y + a.h > b.y
+  );
+}
 
 // Global visual scale factor for sprite sheet entities (maps native pixel art to canvas)
 const SPRITE_SCALE = 2;
@@ -271,7 +279,6 @@ const CENTIPEDE_INITIAL_DELAY = 7;
 const SPIDER_SPEED = 2;
 const SPIDER_SPAWN_CHANCE = 0.003;
 const MIN_SPIDER_MOVE_DELAY = 30;
-const COLLISION_RADIUS_SPIDER = COLLISION_RADIUS * 2;
 const SPIDER_POINTS_CLOSE = 900;
 const SPIDER_POINTS_MEDIUM = 600;
 const SPIDER_POINTS_FAR = 300;

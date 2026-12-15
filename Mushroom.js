@@ -44,4 +44,13 @@ class Mushroom {
   getLife() {
     return this.health;
   }
+
+  getBounds() {
+    return {
+      x: this.x,
+      y: this.y,
+      w: TILE_SIZE,
+      h: TILE_SIZE
+    };
+  }
 }

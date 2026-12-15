@@ -581,11 +581,12 @@ function levelUp() {
 }
 
 function checkSpiderCollision() {
+  if (!spider) return;
+  const spiderBounds = spider.getBounds();
+
   for (let m = mushrooms.length - 1; m >= 0; m--) {
-    let mushroom = mushrooms[m];
-    let mCenterX = mushroom.x + TILE_SIZE / 2;
-    let mCenterY = mushroom.y + TILE_SIZE / 2;
-    if (dist(spider.x, spider.y, mCenterX, mCenterY) < COLLISION_RADIUS_SPIDER) {
+    const mushroom = mushrooms[m];
+    if (rectsOverlap(spiderBounds, mushroom.getBounds())) {
       mushrooms.splice(m, 1);
     }
   }
@@ -612,13 +613,16 @@ function checkCollisions() {
   const accent = getLevelAccent();
 
   for (let i = bullets.length - 1; i >= 0; i--) {
-    let b = bullets[i];
-    for (let j = mushrooms.length - 1; j >= 0; j--) {
-      let m = mushrooms[j];
-      let mCenterX = m.x + TILE_SIZE / 2;
-      let mCenterY = m.y + TILE_SIZE / 2;
+    const b = bullets[i];
+    const bulletBounds = b.getBounds();
 
-      if (dist(b.x, b.y, mCenterX, mCenterY) < COLLISION_RADIUS) {
+    for (let j = mushrooms.length - 1; j >= 0; j--) {
+      const m = mushrooms[j];
+      const mBounds = m.getBounds();
+
+      if (rectsOverlap(bulletBounds, mBounds)) {
+        const mCenterX = mBounds.x + mBounds.w / 2;
+        const mCenterY = mBounds.y + mBounds.h / 2;
         b.isActive = false;
         bullets.splice(i, 1);
 
@@ -640,11 +644,11 @@ function checkCollisions() {
 
       for (let s = centipede.segments.length - 1; s >= 0; s--) {
         const segment = centipede.segments[s];
+        const segBounds = segment.getBounds();
 
-        const segCenterX = segment.x + TILE_SIZE / 2;
-        const segCenterY = segment.y + TILE_SIZE / 2;
-
-        if (dist(b.x, b.y, segCenterX, segCenterY) < COLLISION_RADIUS) {
+        if (rectsOverlap(bulletBounds, segBounds)) {
+          const segCenterX = segBounds.x + segBounds.w / 2;
+          const segCenterY = segBounds.y + segBounds.h / 2;
           explosions.push(new Explosion(segment.x, segment.y, explosionSprites));
           spawnParticles(segCenterX, segCenterY, segment.isHead ? 14 : 9, accent.primary, 2.5);
 
@@ -683,10 +687,11 @@ function checkCollisions() {
     }
 
     if (b.isActive && spider) {
-      const spiderCenterX = spider.x + 15;
-      const spiderCenterY = spider.y + 8;
+      const spiderBounds = spider.getBounds();
 
-      if (dist(b.x, b.y, spiderCenterX, spiderCenterY) < COLLISION_RADIUS_SPIDER) {
+      if (rectsOverlap(bulletBounds, spiderBounds)) {
+        const spiderCenterX = spiderBounds.x + spiderBounds.w / 2;
+        const spiderCenterY = spiderBounds.y + spiderBounds.h / 2;
         explosions.push(new Explosion(spider.x, spider.y, explosionSprites));
         spawnParticles(spiderCenterX, spiderCenterY, 16, accent.secondary, 2.9);
         triggerScreenShake(3.2, 8);
@@ -709,10 +714,11 @@ function checkCollisions() {
     }
 
     if (b.isActive && flea) {
-      const fleaCenterX = flea.x + TILE_SIZE / 2;
-      const fleaCenterY = flea.y + TILE_SIZE / 2;
+      const fleaBounds = flea.getBounds();
 
-      if (dist(b.x, b.y, fleaCenterX, fleaCenterY) < COLLISION_RADIUS) {
+      if (rectsOverlap(bulletBounds, fleaBounds)) {
+        const fleaCenterX = fleaBounds.x + fleaBounds.w / 2;
+        const fleaCenterY = fleaBounds.y + fleaBounds.h / 2;
         b.isActive = false;
         bullets.splice(i, 1);
 
@@ -769,10 +775,16 @@ function addScore(points) {
 
 function calculateSpiderPoints(sp, pl) {
   if (!sp || !pl) return (typeof SPIDER_POINTS_FAR !== 'undefined' ? SPIDER_POINTS_FAR : 300);
-  const spCenterX = sp.x + 15;
-  const spCenterY = sp.y + 8;
-  const plCenterX = pl.x + (pl.width ? pl.width / 2 : TILE_SIZE / 2);
-  const plCenterY = pl.y + (pl.height ? pl.height / 2 : TILE_SIZE / 2);
+  const spBounds = typeof sp.getBounds === 'function'
+    ? sp.getBounds()
+    : { x: sp.x, y: sp.y, w: SPIDER_SPRITES.spiderA.w * SPRITE_SCALE, h: SPIDER_SPRITES.spiderA.h * SPRITE_SCALE };
+  const plBounds = typeof pl.getBounds === 'function'
+    ? pl.getBounds()
+    : { x: pl.x, y: pl.y, w: pl.width || TILE_SIZE, h: pl.height || TILE_SIZE };
+  const spCenterX = spBounds.x + spBounds.w / 2;
+  const spCenterY = spBounds.y + spBounds.h / 2;
+  const plCenterX = plBounds.x + plBounds.w / 2;
+  const plCenterY = plBounds.y + plBounds.h / 2;
 
   const d = dist(spCenterX, spCenterY, plCenterX, plCenterY);
 

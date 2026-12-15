@@ -67,4 +67,23 @@ render() {
   becomeHead() {
     this.isHead = true;
   }
+
+  getBounds() {
+    const currentSprite = this.isHead
+      ? (this.sprites && this.sprites.centipedeHead)
+      : this.bodySprite;
+    const w = currentSprite && typeof currentSprite.width === 'number'
+      ? currentSprite.width * SPRITE_SCALE
+      : CENTIPEDE_SPRITES.centipedeHead.w * SPRITE_SCALE;
+    const h = currentSprite && typeof currentSprite.height === 'number'
+      ? currentSprite.height * SPRITE_SCALE
+      : CENTIPEDE_SPRITES.centipedeHead.h * SPRITE_SCALE;
+
+    return {
+      x: this.x,
+      y: this.y,
+      w,
+      h
+    };
+  }
 }
