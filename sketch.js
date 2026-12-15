@@ -41,6 +41,31 @@ let reducedFX = false;
 let uiInitialized = false;
 let lastHudSnapshot = { state: '', level: -1, score: -1, high: -1 };
 
+if (typeof window !== 'undefined') {
+  window.touchInput = window.touchInput || {
+    left: false,
+    right: false,
+    up: false,
+    down: false,
+    fire: false
+  };
+}
+
+function resetTouchInput() {
+  if (typeof window === 'undefined' || !window.touchInput) return;
+  window.touchInput.left = false;
+  window.touchInput.right = false;
+  window.touchInput.up = false;
+  window.touchInput.down = false;
+  window.touchInput.fire = false;
+  const knob = document.getElementById('touch-knob');
+  const joy = document.getElementById('touch-joystick');
+  const fireBtn = document.getElementById('btn-touch-fire');
+  if (knob) knob.style.transform = 'translate(-50%, -50%)';
+  if (joy) joy.classList.remove('is-active');
+  if (fireBtn) fireBtn.classList.remove('is-pressed');
+}
+
 function getLevelAccent() {
   const idx = (currentLevel - 1) % LEVEL_ACCENT_COLORS.length;
   return LEVEL_ACCENT_COLORS[idx] || LEVEL_ACCENT_COLORS[0];
@@ -337,7 +362,11 @@ function updateGameplay() {
     }
   }
 
-  if (keyIsDown(' ') || keyIsDown(32)) {
+  if (
+    keyIsDown(' ') ||
+    keyIsDown(32) ||
+    (typeof window !== 'undefined' && window.touchInput && window.touchInput.fire)
+  ) {
     player.shoot(bulletSprite);
   }
 
@@ -758,6 +787,7 @@ function calculateSpiderPoints(sp, pl) {
 
 function onGameOver() {
   gameState = 'ENDGAME';
+  resetTouchInput();
   gameAudio.stopAllLoops();
   if (score >= highScore && score > 0) {
     highScore = score;
@@ -770,6 +800,7 @@ function onGameOver() {
 function togglePause() {
   if (gameState === 'INGAME') {
     gameState = 'PAUSED';
+    resetTouchInput();
     gameAudio.syncSpiderLoop(false);
     syncDOMState();
     announceSR('Juego en pausa');
@@ -788,6 +819,7 @@ function startNewGame() {
   shakeFrames = 0;
   shakeMagnitude = 0;
   bannerTimer = 0;
+  resetTouchInput();
   updateLevelSprites();
 
   gameState = 'INGAME';
@@ -829,11 +861,11 @@ function drawStartScreen() {
   const title = 'CENTIPEDE';
   const titleSize = 26;
   const titleX = Math.floor((width - title.length * titleSize) / 2);
-  drawRetroText(title, titleX, 76, titleSize);
+  drawRetroText(title, titleX, 74, titleSize);
 
   const sub = '1981 ARCADE';
-  const subSize = 10;
-  drawRetroText(sub, Math.floor((width - sub.length * subSize) / 2), 112, subSize);
+  const subSize = 12;
+  drawRetroText(sub, Math.floor((width - sub.length * subSize) / 2), 110, subSize);
 
   // High score leaderboard
   const tableLines = HIGH_SCORES_TEXT.slice(0, 9);
@@ -844,20 +876,20 @@ function drawStartScreen() {
     }
     const size = i === 0 ? 14 : 13;
     const x = Math.floor((width - line.length * size) / 2);
-    const y = 142 + i * 22;
+    const y = 140 + i * 22;
     drawRetroText(line, x, y, size);
   }
 
   const bonusLine = 'BONUS EVERY 12000';
-  drawRetroText(bonusLine, Math.floor((width - bonusLine.length * 11) / 2), 362, 11);
+  drawRetroText(bonusLine, Math.floor((width - bonusLine.length * 12) / 2), 358, 12);
 
   const controlsHint = 'ARROWS MOVE  SPACE FIRE';
-  drawRetroText(controlsHint, Math.floor((width - controlsHint.length * 10) / 2), 392, 10);
+  drawRetroText(controlsHint, Math.floor((width - controlsHint.length * 12) / 2), 388, 12);
 
   // Blinking start prompt
   if (Math.floor(frameCount / 28) % 2 === 0) {
     const prompt = 'PRESS ENTER TO START';
-    drawRetroText(prompt, Math.floor((width - prompt.length * 13) / 2), 438, 13);
+    drawRetroText(prompt, Math.floor((width - prompt.length * 14) / 2), 434, 14);
   }
 
   drawUI();
@@ -884,10 +916,10 @@ function drawPauseOverlay() {
   const title = 'PAUSED';
   drawRetroText(title, Math.floor((width - title.length * 24) / 2), Math.floor(height / 2 - 58), 24);
 
-  const resumeLine = 'P OR ESC TO RESUME';
+  const resumeLine = 'ENTER OR P TO RESUME';
   drawRetroText(resumeLine, Math.floor((width - resumeLine.length * 11) / 2), Math.floor(height / 2 + 2), 11);
 
-  const restartLine = 'ENTER TO RESTART';
+  const restartLine = 'R TO RESTART';
   drawRetroText(restartLine, Math.floor((width - restartLine.length * 11) / 2), Math.floor(height / 2 + 30), 11);
 }
 
@@ -958,22 +990,22 @@ function drawUI() {
   let lvX = startX + Math.max(1, visibleLives) * spacing + 4;
   if (lives > 4) {
     const extraTxt = String(lives);
-    drawRetroText(extraTxt, startX + visibleLives * spacing, 17, 10);
-    lvX += extraTxt.length * 10 + 6;
+    drawRetroText(extraTxt, startX + visibleLives * spacing, 17, 11);
+    lvX += extraTxt.length * 11 + 6;
   }
 
   const lvStr = 'LV' + String(currentLevel).padStart(2, '0');
-  drawRetroText(lvStr, lvX, 17, 10);
+  drawRetroText(lvStr, lvX, 17, 11);
 
   // Center: Current Score
-  drawRetroText('SCORE', Math.floor(width / 2 - (5 * 8) / 2), 4, 8);
+  drawRetroText('SCORE', Math.floor(width / 2 - (5 * 9) / 2), 4, 9);
   const scoreStr = String(score).padStart(2, '0');
   drawRetroText(scoreStr, Math.floor(width / 2 - (scoreStr.length * 14) / 2), 18, 14);
 
   // Right: High Score
-  drawRetroText('HIGH', width - 10 - 4 * 8, 4, 8);
+  drawRetroText('HIGH', width - 10 - 4 * 9, 4, 9);
   const hiStr = String(highScore);
-  drawRetroText(hiStr, width - 10 - hiStr.length * 11, 19, 11);
+  drawRetroText(hiStr, width - 10 - hiStr.length * 12, 19, 12);
 }
 
 function keyPressed() {
@@ -985,9 +1017,14 @@ function keyPressed() {
       return;
     }
     if (gameState === 'PAUSED') {
-      startNewGame();
+      togglePause();
       return;
     }
+  }
+
+  if ((key === 'r' || key === 'R') && gameState === 'PAUSED') {
+    startNewGame();
+    return;
   }
 
   if (key === 'p' || key === 'P' || key === 'Escape') {
@@ -1050,6 +1087,8 @@ function syncDOMState() {
   const btnMute = document.getElementById('btn-mute');
   const btnCrt = document.getElementById('btn-crt');
   const btnFx = document.getElementById('btn-fx');
+  const btnTouchAction = document.getElementById('btn-touch-action');
+  const btnTouchRestart = document.getElementById('btn-touch-restart');
 
   if (shell) {
     shell.classList.toggle('reduced-fx', reducedFX);
@@ -1065,6 +1104,20 @@ function syncDOMState() {
     btnPause.disabled = !canPause;
     btnPause.classList.toggle('is-active', isPaused);
     btnPause.setAttribute('aria-pressed', String(isPaused));
+  }
+
+  if (btnTouchAction) {
+    const actionLabels = {
+      START: 'Iniciar',
+      INGAME: 'Pausar',
+      PAUSED: 'Reanudar',
+      ENDGAME: 'Reintentar'
+    };
+    btnTouchAction.textContent = actionLabels[gameState] || 'Iniciar';
+  }
+
+  if (btnTouchRestart) {
+    btnTouchRestart.hidden = gameState !== 'PAUSED';
   }
 
   if (btnMute) {
@@ -1123,13 +1176,146 @@ function syncSidePanelStats() {
   }
 }
 
+function initTouchControls() {
+  const joy = document.getElementById('touch-joystick');
+  const knob = document.getElementById('touch-knob');
+  const fireBtn = document.getElementById('btn-touch-fire');
+  const actionBtn = document.getElementById('btn-touch-action');
+  const restartBtn = document.getElementById('btn-touch-restart');
+
+  if (joy && knob) {
+    let activePointerId = null;
+    const deadzone = 10;
+
+    const updateStick = (clientX, clientY) => {
+      const rect = joy.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxRadius = Math.max(24, rect.width / 2 - 22);
+
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const pointerDist = Math.hypot(dx, dy);
+      if (pointerDist > maxRadius) {
+        dx = (dx / pointerDist) * maxRadius;
+        dy = (dy / pointerDist) * maxRadius;
+      }
+
+      knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      window.touchInput.left = dx < -deadzone;
+      window.touchInput.right = dx > deadzone;
+      window.touchInput.up = dy < -deadzone;
+      window.touchInput.down = dy > deadzone;
+    };
+
+    const releaseStick = () => {
+      activePointerId = null;
+      joy.classList.remove('is-active');
+      knob.style.transform = 'translate(-50%, -50%)';
+      window.touchInput.left = false;
+      window.touchInput.right = false;
+      window.touchInput.up = false;
+      window.touchInput.down = false;
+    };
+
+    joy.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      gameAudio.markUnlocked();
+      activePointerId = e.pointerId;
+      if (typeof joy.setPointerCapture === 'function') {
+        try { joy.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      joy.classList.add('is-active');
+      updateStick(e.clientX, e.clientY);
+    });
+
+    joy.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== activePointerId) return;
+      e.preventDefault();
+      updateStick(e.clientX, e.clientY);
+    });
+
+    joy.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== activePointerId) return;
+      releaseStick();
+    });
+
+    joy.addEventListener('pointercancel', (e) => {
+      if (e.pointerId !== activePointerId) return;
+      releaseStick();
+    });
+
+    joy.addEventListener('lostpointercapture', releaseStick);
+  }
+
+  if (fireBtn) {
+    let activeFirePointerId = null;
+
+    const startFire = (e) => {
+      e.preventDefault();
+      gameAudio.markUnlocked();
+      if (gameState === 'START' || gameState === 'ENDGAME') {
+        startNewGame();
+        return;
+      }
+      activeFirePointerId = e.pointerId;
+      if (typeof fireBtn.setPointerCapture === 'function') {
+        try { fireBtn.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      window.touchInput.fire = true;
+      fireBtn.classList.add('is-pressed');
+    };
+
+    const stopFire = (e) => {
+      if (e && e.pointerId !== undefined && activeFirePointerId !== null && e.pointerId !== activeFirePointerId) {
+        return;
+      }
+      activeFirePointerId = null;
+      window.touchInput.fire = false;
+      fireBtn.classList.remove('is-pressed');
+    };
+
+    fireBtn.addEventListener('pointerdown', startFire);
+    fireBtn.addEventListener('pointerup', stopFire);
+    fireBtn.addEventListener('pointercancel', stopFire);
+    fireBtn.addEventListener('lostpointercapture', () => stopFire());
+  }
+
+  if (actionBtn) {
+    actionBtn.addEventListener('click', (e) => {
+      gameAudio.markUnlocked();
+      if (gameState === 'START' || gameState === 'ENDGAME') {
+        startNewGame();
+      } else if (gameState === 'INGAME' || gameState === 'PAUSED') {
+        togglePause();
+      }
+      if (e.detail > 0) actionBtn.blur();
+    });
+  }
+
+  if (restartBtn) {
+    restartBtn.addEventListener('click', (e) => {
+      gameAudio.markUnlocked();
+      if (gameState === 'PAUSED') {
+        startNewGame();
+      }
+      if (e.detail > 0) restartBtn.blur();
+    });
+  }
+}
+
 function initUIControls() {
   if (uiInitialized || typeof document === 'undefined') return;
   uiInitialized = true;
 
   const bindClick = (id, fn) => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('click', () => { fn(); el.blur(); });
+    if (el) {
+      el.addEventListener('click', (e) => {
+        fn();
+        if (e.detail > 0) el.blur();
+      });
+    }
   };
 
   bindClick('btn-pause', () => {
@@ -1139,11 +1325,20 @@ function initUIControls() {
   bindClick('btn-crt', toggleCRT);
   bindClick('btn-fx', toggleReducedFX);
 
+  initTouchControls();
+
   const canvasHolder = document.getElementById('canvas-holder');
   if (canvasHolder) {
     canvasHolder.addEventListener('click', () => {
       gameAudio.markUnlocked();
       if (gameState === 'START' || gameState === 'ENDGAME') {
+        startNewGame();
+      }
+    });
+    canvasHolder.addEventListener('keydown', (e) => {
+      if (e.key === ' ' && (gameState === 'START' || gameState === 'ENDGAME')) {
+        e.preventDefault();
+        gameAudio.markUnlocked();
         startNewGame();
       }
     });
@@ -1155,6 +1350,11 @@ function initUIControls() {
       e.preventDefault();
     }
   }, { passive: false });
+
+  window.addEventListener('blur', resetTouchInput);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) resetTouchInput();
+  });
 
   // Audio hint handling
   const audioHint = document.getElementById('audio-hint');

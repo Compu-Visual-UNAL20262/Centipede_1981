@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Centipede (1981) — Remake arcade minimalista en p5.js con efectos CRT opcionales y sonido controlable.">
-  <meta name="theme-color" content="#0b0b0d">
+  <meta name="description" content="Centipede (1981) — Remake arcade minimalista en p5.js con efectos CRT opcionales, sonido controlable y controles táctiles en móvil.">
+  <meta name="theme-color" content="#121110">
   <title>Centipede (1981)</title>
   <link rel="preload" href="assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,6 +24,7 @@
   <script defer src="sketch.js"></script>
 </head>
 <body>
+  <a href="#main-stage" class="skip-link">Saltar al juego</a>
   <div class="arcade-shell" id="arcade-shell">
     <header class="marquee-bar">
       <div class="brand">
@@ -32,8 +33,11 @@
       </div>
 
       <div class="header-actions">
-        <a href="https://github.com/Compu-Visual-UNAL20262/Centipede_1981" class="github-link" target="_blank" rel="noopener noreferrer" title="Ver repositorio en GitHub">
-          GitHub <span aria-hidden="true">↗</span>
+        <a href="https://github.com/Compu-Visual-UNAL20262/Centipede_1981" class="github-link" target="_blank" rel="noopener noreferrer" title="Ver repositorio en GitHub" aria-label="Ver repositorio en GitHub (se abre en una nueva pestaña)">
+          GitHub
+          <svg class="icon-external" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M3.5 2.5H9.5V8.5M9.5 2.5L2.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+          </svg>
         </a>
 
         <div class="toolbar" role="toolbar" aria-label="Opciones del juego">
@@ -53,17 +57,35 @@
       </div>
     </header>
 
-    <main class="arcade-main">
+    <main class="arcade-main" id="main-stage" tabindex="-1">
       <section class="stage-column" aria-label="Área de juego">
         <div class="cabinet-bezel crt-active" id="cabinet-bezel">
           <div class="bezel-inner">
-            <div id="canvas-holder" role="application" aria-label="Lienzo del juego Centipede"></div>
+            <div id="canvas-holder" role="application" tabindex="0" aria-label="Lienzo del juego Centipede. Usa las flechas para moverte, Espacio para disparar y Enter para iniciar."></div>
             <div class="crt-overlay" aria-hidden="true"></div>
           </div>
         </div>
 
+        <div class="touch-controls" id="touch-controls" role="group" aria-label="Controles táctiles">
+          <div class="joystick" id="touch-joystick" role="application" aria-label="Palanca direccional táctil para mover la nave">
+            <div class="joystick-crosshair" aria-hidden="true"></div>
+            <div class="joystick-knob" id="touch-knob" aria-hidden="true"></div>
+          </div>
+          <div class="touch-actions">
+            <button type="button" id="btn-touch-action" class="touch-btn touch-btn-secondary">
+              Iniciar
+            </button>
+            <button type="button" id="btn-touch-restart" class="touch-btn touch-btn-secondary" hidden>
+              Reiniciar
+            </button>
+            <button type="button" id="btn-touch-fire" class="touch-btn touch-btn-fire">
+              Disparar
+            </button>
+          </div>
+        </div>
+
         <div id="audio-hint" class="audio-hint" hidden>
-          Haz clic en el juego o presiona una tecla para habilitar el audio.
+          Toca la pantalla o presiona una tecla para habilitar el audio.
         </div>
       </section>
 
@@ -94,10 +116,19 @@
           <section class="info-section" aria-labelledby="sec-controls">
             <h2 id="sec-controls">Controles</h2>
             <ul class="key-list">
-              <li><span>Mover nave</span><kbd>▲ ▼ ◄ ►</kbd></li>
+              <li>
+                <span>Mover nave</span>
+                <kbd class="kbd-arrows" aria-label="Flechas direccionales">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M5 1.5L8.5 6.5H1.5L5 1.5Z" fill="currentColor"/></svg>
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M5 8.5L1.5 3.5H8.5L5 8.5Z" fill="currentColor"/></svg>
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1.5 5L6.5 1.5V8.5L1.5 5Z" fill="currentColor"/></svg>
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M8.5 5L3.5 8.5V1.5L8.5 5Z" fill="currentColor"/></svg>
+                </kbd>
+              </li>
               <li><span>Disparar láser</span><kbd>Espacio</kbd></li>
               <li><span>Iniciar / Reintentar</span><kbd>Enter</kbd></li>
-              <li><span>Pausar partida</span><kbd>P / Esc</kbd></li>
+              <li><span>Pausar / Reanudar</span><kbd>P / Esc</kbd></li>
+              <li><span>Reiniciar en pausa</span><kbd>R</kbd></li>
               <li><span>Sonido / CRT / FX</span><kbd>M / C / V</kbd></li>
             </ul>
           </section>

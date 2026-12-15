@@ -17,13 +17,14 @@
 }
 
 :root {
+  color-scheme: dark;
   --bg: #121110;
   --surface: #181715;
   --surface-raised: #1e1c1a;
   --line: rgba(255, 255, 255, 0.1);
   --line-strong: rgba(255, 255, 255, 0.2);
   --text: #eceae4;
-  --muted: #938e85;
+  --muted: #9a958c;
   --danger: #e5536a;
   --accent-primary: #00ff66;
   --radius: 2px;
@@ -37,7 +38,17 @@
   box-sizing: border-box;
 }
 
-html,
+html {
+  min-height: 100%;
+  background-color: var(--bg);
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
 body {
   margin: 0;
   padding: 0;
@@ -47,9 +58,31 @@ body {
   background-size: 16px 16px;
   color: var(--text);
   font-family: var(--font-ui);
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 1rem;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 14px;
+  background: var(--surface);
+  color: var(--accent-primary);
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: 16px;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 
 .sr-only {
@@ -66,13 +99,17 @@ body {
 
 .arcade-shell {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1120px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 20px 24px 24px;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
 }
 
 /* ─── Top Marquee Bar ────────────────────────────────────────────── */
@@ -98,18 +135,19 @@ body {
 .brand h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: clamp(1.25rem, 1rem + 0.9vw, 1.625rem);
   font-weight: 400;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--text);
   line-height: 1;
+  text-wrap: balance;
 }
 
 .brand-year {
   display: inline-block;
-  padding: 3px 7px;
+  padding: 4px 8px;
   font-family: var(--font-display);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: #121110;
   background: var(--accent-primary);
@@ -127,17 +165,22 @@ body {
 .github-link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface-raised);
   color: var(--text);
-  font-family: var(--font-display);
-  font-size: 0.6875rem;
-  letter-spacing: 0.06em;
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
 }
 
@@ -150,23 +193,27 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .tool-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 11px;
+  min-height: 36px;
+  padding: 6px 12px;
   border-radius: var(--radius);
   border: 1px solid var(--line-strong);
   background: transparent;
   color: var(--muted);
-  font-family: var(--font-display);
-  font-size: 0.6875rem;
-  letter-spacing: 0.06em;
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
@@ -181,7 +228,9 @@ body {
 }
 
 .tool-btn:focus-visible,
-.github-link:focus-visible {
+.github-link:focus-visible,
+.touch-btn:focus-visible,
+#canvas-holder:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
@@ -201,21 +250,25 @@ body {
 /* ─── Main Layout ────────────────────────────────────────────────── */
 .arcade-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 304px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 24px;
   align-items: start;
+}
+
+.arcade-main:focus {
+  outline: none;
 }
 
 .stage-column {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 /* ─── Game Canvas Frame (Double Bezel) ───────────────────────────── */
 .cabinet-bezel {
-  width: min(100%, calc(78vh * 15 / 16), 576px);
+  width: min(100%, calc(76dvh * 15 / 16), 576px);
   padding: 6px;
   border-radius: var(--radius);
   background: var(--surface);
@@ -237,6 +290,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: none;
 }
 
 #canvas-holder canvas {
@@ -270,11 +324,159 @@ body {
     radial-gradient(ellipse at center, transparent 68%, rgba(0, 0, 0, 0.36) 100%);
 }
 
+/* ─── Touch Controls (Mobile / Coarse Pointer Only) ──────────────── */
+.touch-controls {
+  display: none;
+  width: min(100%, 540px);
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+  }
+
+  .cabinet-bezel {
+    width: min(100%, calc(58dvh * 15 / 16), 520px);
+  }
+
+  .tool-btn,
+  .github-link {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 0.875rem;
+  }
+}
+
+.joystick {
+  position: relative;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.joystick-crosshair {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed var(--line);
+  pointer-events: none;
+}
+
+.joystick-crosshair::before,
+.joystick-crosshair::after {
+  content: "";
+  position: absolute;
+  background: var(--line);
+}
+
+.joystick-crosshair::before {
+  left: 50%;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  transform: translateX(-50%);
+}
+
+.joystick-crosshair::after {
+  top: 50%;
+  left: 6px;
+  right: 6px;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+.joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(236, 234, 228, 0.16);
+  border: 1px solid var(--line-strong);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: transform 80ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.joystick.is-active .joystick-knob {
+  transition: none;
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+}
+
+.touch-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 136px;
+  flex: 0 1 170px;
+}
+
+.touch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 100ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.touch-btn[hidden] {
+  display: none;
+}
+
+.touch-btn-secondary {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.8125rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  touch-action: manipulation;
+}
+
+.touch-btn-fire {
+  min-height: 58px;
+  padding: 12px 16px;
+  font-size: 0.9375rem;
+  color: #121110;
+  background: var(--accent-primary);
+  border: 1px solid var(--accent-primary);
+  touch-action: none;
+}
+
+.touch-btn-fire.is-pressed,
+.touch-btn-fire:active {
+  opacity: 0.82;
+}
+
 /* ─── Audio Hint ─────────────────────────────────────────────────── */
 .audio-hint {
-  padding: 6px 12px;
+  padding: 8px 14px;
   border: 1px dashed var(--line-strong);
-  font-size: 0.78rem;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
   color: var(--muted);
   text-align: center;
 }
@@ -295,7 +497,7 @@ body {
 }
 
 .info-section {
-  padding: 14px 16px;
+  padding: 16px;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
@@ -306,11 +508,12 @@ body {
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
   font-family: var(--font-display);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 400;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--accent-primary);
+  text-wrap: balance;
 }
 
 /* 2x2 Boxed Stat Grid */
@@ -323,19 +526,20 @@ body {
 }
 
 .stat-row {
-  padding: 8px 10px;
+  padding: 9px 10px;
   background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .stat-row dt {
-  font-family: var(--font-display);
-  font-size: 0.625rem;
-  letter-spacing: 0.06em;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -343,7 +547,7 @@ body {
 .stat-row dd {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 0.875rem;
+  font-size: 1.0625rem;
   font-variant-numeric: tabular-nums;
   color: var(--text);
   line-height: 1.2;
@@ -361,8 +565,9 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 0.8125rem;
+  gap: 10px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
 .key-list li {
@@ -395,7 +600,7 @@ body {
 
 .score-list .bonus-row {
   margin-top: 2px;
-  padding-top: 8px;
+  padding-top: 10px;
   border-top: 1px solid var(--line);
   color: var(--text);
 }
@@ -406,16 +611,25 @@ body {
 }
 
 kbd {
-  display: inline-block;
-  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 8px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  font-family: var(--font-display);
-  font-size: 0.65rem;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text);
   background: var(--surface-raised);
   white-space: nowrap;
+}
+
+.kbd-arrows {
+  gap: 5px;
 }
 
 /* ─── Footer & Credits ───────────────────────────────────────────── */
@@ -430,7 +644,7 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 8px 20px;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -460,46 +674,53 @@ kbd {
 }
 
 /* ─── Responsive Breakpoints ─────────────────────────────────────── */
-@media (max-width: 920px) {
+@media (max-width: 960px) {
   .arcade-main {
     grid-template-columns: 1fr;
     gap: 20px;
   }
 
   .cabinet-bezel {
-    width: min(100%, calc(72vh * 15 / 16), 540px);
+    width: min(100%, calc(72dvh * 15 / 16), 540px);
   }
 
   .info-card {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
-}
-
-@media (max-width: 740px) {
-  .info-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+    gap: 14px;
   }
 }
 
 @media (max-width: 520px) {
   .arcade-shell {
-    padding: 14px 14px 20px;
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
     gap: 16px;
   }
 
   .marquee-bar {
-    padding: 10px 12px;
+    padding: 12px;
   }
 
-  .brand h1 {
-    font-size: 1rem;
+  .touch-controls {
+    padding: 12px;
+    gap: 12px;
   }
 
-  .tool-btn,
-  .github-link {
-    padding: 5px 9px;
-    font-size: 0.625rem;
+  .joystick {
+    width: 108px;
+    height: 108px;
+  }
+
+  .joystick-knob {
+    width: 44px;
+    height: 44px;
+  }
+
+  .touch-actions {
+    min-width: 120px;
   }
 }
