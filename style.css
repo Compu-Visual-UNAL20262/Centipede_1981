@@ -1,4 +1,4 @@
-/* style.css — Centipede (1981) Minimalist Redesign */
+/* style.css — Centipede (1981) Gabinete Arcade Retro-Editorial */
 
 @font-face {
   font-family: "Silkscreen";
@@ -17,15 +17,16 @@
 }
 
 :root {
-  --bg: #0b0b0d;
-  --surface: #131316;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.16);
-  --text: #ededed;
-  --muted: #8a8a93;
+  --bg: #121110;
+  --surface: #181715;
+  --surface-raised: #1e1c1a;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --text: #eceae4;
+  --muted: #938e85;
   --danger: #e5536a;
   --accent-primary: #00ff66;
-  --radius: 8px;
+  --radius: 2px;
   --font-display: "Silkscreen", ui-monospace, monospace;
   --font-ui: "Space Grotesk", system-ui, -apple-system, sans-serif;
 }
@@ -42,6 +43,8 @@ body {
   padding: 0;
   min-height: 100%;
   background-color: var(--bg);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 16px 16px;
   color: var(--text);
   font-family: var(--font-ui);
   font-size: 14px;
@@ -66,44 +69,81 @@ body {
   max-width: 1080px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 20px 24px 28px;
+  padding: 20px 24px 24px;
   display: flex;
   flex-direction: column;
   gap: 22px;
 }
 
-/* ─── Top Bar ────────────────────────────────────────────────────── */
+/* ─── Top Marquee Bar ────────────────────────────────────────────── */
 .marquee-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 20px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--accent-primary);
+  border-radius: var(--radius);
 }
 
 .brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
 }
 
 .brand h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.125rem;
+  font-size: 1.15rem;
   font-weight: 400;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   color: var(--text);
-  line-height: 1.1;
+  line-height: 1;
 }
 
 .brand-year {
+  display: inline-block;
+  padding: 3px 7px;
   font-family: var(--font-display);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  color: var(--muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  color: #121110;
+  background: var(--accent-primary);
+  border-radius: var(--radius);
+  line-height: 1;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.github-link:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
 }
 
 .toolbar {
@@ -116,68 +156,53 @@ body {
 .tool-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
   padding: 6px 11px;
   border-radius: var(--radius);
-  border: 1px solid transparent;
+  border: 1px solid var(--line-strong);
   background: transparent;
   color: var(--muted);
-  font-family: inherit;
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
   transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
 .tool-btn:hover:not(:disabled) {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--text);
 }
 
 .tool-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: default;
 }
 
 .tool-btn:focus-visible,
-.arcade-footer a:focus-visible {
+.github-link:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
-.tool-btn .btn-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
-  flex-shrink: 0;
-}
-
 .tool-btn.is-active {
-  color: var(--text);
-  border-color: var(--line);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.tool-btn.is-active .btn-dot {
+  color: #121110;
   background: var(--accent-primary);
+  border-color: var(--accent-primary);
 }
 
 .tool-btn.is-warning {
   color: var(--danger);
-  border-color: rgba(229, 83, 106, 0.28);
-  background: rgba(229, 83, 106, 0.06);
-}
-
-.tool-btn.is-warning .btn-dot {
-  background: var(--danger);
+  border-color: rgba(229, 83, 106, 0.5);
+  background: rgba(229, 83, 106, 0.1);
 }
 
 /* ─── Main Layout ────────────────────────────────────────────────── */
 .arcade-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 292px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  gap: 24px;
   align-items: start;
 }
 
@@ -185,16 +210,16 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
-/* ─── Game Canvas Frame ──────────────────────────────────────────── */
+/* ─── Game Canvas Frame (Double Bezel) ───────────────────────────── */
 .cabinet-bezel {
-  width: min(100%, calc(80vh * 15 / 16), 580px);
-  padding: 2px;
+  width: min(100%, calc(78vh * 15 / 16), 576px);
+  padding: 6px;
   border-radius: var(--radius);
-  background: #000;
-  border: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
 }
 
 .bezel-inner {
@@ -202,7 +227,7 @@ body {
   width: 100%;
   aspect-ratio: 480 / 512;
   background: #000;
-  border-radius: 6px;
+  border: 1px solid var(--line);
   overflow: hidden;
 }
 
@@ -239,14 +264,16 @@ body {
       to bottom,
       rgba(255, 255, 255, 0.025) 0px,
       rgba(255, 255, 255, 0.025) 1px,
-      rgba(0, 0, 0, 0.2) 2px,
-      rgba(0, 0, 0, 0.2) 3px
+      rgba(0, 0, 0, 0.22) 2px,
+      rgba(0, 0, 0, 0.22) 3px
     ),
     radial-gradient(ellipse at center, transparent 68%, rgba(0, 0, 0, 0.36) 100%);
 }
 
 /* ─── Audio Hint ─────────────────────────────────────────────────── */
 .audio-hint {
+  padding: 6px 12px;
+  border: 1px dashed var(--line-strong);
   font-size: 0.78rem;
   color: var(--muted);
   text-align: center;
@@ -256,77 +283,77 @@ body {
   display: none;
 }
 
-/* ─── Side Info Panel ────────────────────────────────────────────── */
+/* ─── Side Info Panel (3 Editorial Cards) ────────────────────────── */
 .info-panel {
   width: 100%;
 }
 
 .info-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .info-section {
-  padding: 16px 18px;
-}
-
-.info-section + .info-section {
-  border-top: 1px solid var(--line);
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
 }
 
 .info-section h2 {
   margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
   font-family: var(--font-display);
   font-size: 0.6875rem;
   font-weight: 400;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--accent-primary);
 }
 
+/* 2x2 Boxed Stat Grid */
 .stat-list {
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
 .stat-row {
+  padding: 8px 10px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .stat-row dt {
-  font-size: 0.8125rem;
+  font-family: var(--font-display);
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--muted);
 }
 
 .stat-row dd {
   margin: 0;
+  font-family: var(--font-display);
   font-size: 0.875rem;
-  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--text);
-}
-
-.stat-row-score {
-  padding-bottom: 8px;
-  margin-bottom: 2px;
-  border-bottom: 1px solid var(--line);
+  line-height: 1.2;
 }
 
 .stat-row-score dd {
-  font-size: 1.375rem;
-  font-weight: 600;
-  line-height: 1.1;
   color: var(--accent-primary);
 }
 
+/* Controls & Scores Lists */
 .key-list,
 .score-list {
   list-style: none;
@@ -338,13 +365,25 @@ body {
   font-size: 0.8125rem;
 }
 
-.key-list li,
-.score-list li {
+.key-list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   color: var(--muted);
+}
+
+.score-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.score-dots {
+  flex: 1;
+  border-bottom: 1px dotted var(--line-strong);
+  transform: translateY(-2px);
 }
 
 .score-list strong {
@@ -354,35 +393,38 @@ body {
   white-space: nowrap;
 }
 
-kbd {
-  display: inline-block;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-family: inherit;
-  font-size: 0.72rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
-  white-space: nowrap;
-}
-
 .score-list .bonus-row {
-  margin-top: 4px;
+  margin-top: 2px;
   padding-top: 8px;
   border-top: 1px solid var(--line);
   color: var(--text);
 }
 
 .score-list .bonus-row strong {
+  color: var(--accent-primary);
   font-weight: 600;
+}
+
+kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface-raised);
+  white-space: nowrap;
 }
 
 /* ─── Footer & Credits ───────────────────────────────────────────── */
 .arcade-footer {
   margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -392,43 +434,13 @@ kbd {
   color: var(--muted);
 }
 
-.footer-credits {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.footer-credits p {
+.arcade-footer p {
   margin: 0;
-}
-
-.footer-title {
-  color: var(--text);
-  font-weight: 500;
 }
 
 .footer-team strong {
   color: var(--text);
   font-weight: 500;
-}
-
-.footer-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.arcade-footer a {
-  color: var(--text);
-  text-decoration: none;
-  border-bottom: 1px solid var(--line-strong);
-  transition: border-color 120ms ease, color 120ms ease;
-}
-
-.arcade-footer a:hover {
-  color: var(--accent-primary);
-  border-bottom-color: var(--accent-primary);
 }
 
 /* ─── Reduced FX / Reduced Motion ────────────────────────────────── */
@@ -461,11 +473,7 @@ kbd {
   .info-card {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .info-section + .info-section {
-    border-top: 0;
-    border-left: 1px solid var(--line);
+    gap: 12px;
   }
 }
 
@@ -473,29 +481,25 @@ kbd {
   .info-card {
     grid-template-columns: 1fr;
   }
-
-  .info-section + .info-section {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
 }
 
 @media (max-width: 520px) {
   .arcade-shell {
-    padding: 14px 14px 24px;
+    padding: 14px 14px 20px;
     gap: 16px;
   }
 
   .marquee-bar {
-    padding-bottom: 12px;
+    padding: 10px 12px;
   }
 
   .brand h1 {
     font-size: 1rem;
   }
 
-  .tool-btn {
+  .tool-btn,
+  .github-link {
     padding: 5px 9px;
-    font-size: 0.75rem;
+    font-size: 0.625rem;
   }
 }

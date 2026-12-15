@@ -28,22 +28,28 @@
     <header class="marquee-bar">
       <div class="brand">
         <h1>CENTIPEDE</h1>
-        <span class="brand-year" aria-hidden="true">1981</span>
+        <span class="brand-year">1981</span>
       </div>
 
-      <div class="toolbar" role="toolbar" aria-label="Opciones del juego">
-        <button type="button" id="btn-pause" class="tool-btn" aria-pressed="false" disabled title="Pausar o reanudar (P / Esc)">
-          <span class="btn-dot" aria-hidden="true"></span>Pausa
-        </button>
-        <button type="button" id="btn-mute" class="tool-btn is-active" aria-pressed="true" title="Silenciar o activar sonido (M)">
-          <span class="btn-dot" aria-hidden="true"></span>Sonido
-        </button>
-        <button type="button" id="btn-crt" class="tool-btn is-active" aria-pressed="true" title="Efecto monitor CRT (C)">
-          <span class="btn-dot" aria-hidden="true"></span>CRT
-        </button>
-        <button type="button" id="btn-fx" class="tool-btn is-active" aria-pressed="true" title="Efectos visuales y vibración (V)">
-          <span class="btn-dot" aria-hidden="true"></span>FX
-        </button>
+      <div class="header-actions">
+        <a href="https://github.com/Compu-Visual-UNAL20262/Centipede_1981" class="github-link" target="_blank" rel="noopener noreferrer" title="Ver repositorio en GitHub">
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+
+        <div class="toolbar" role="toolbar" aria-label="Opciones del juego">
+          <button type="button" id="btn-pause" class="tool-btn" aria-pressed="false" disabled title="Pausar o reanudar (P / Esc)">
+            Pausa
+          </button>
+          <button type="button" id="btn-mute" class="tool-btn is-active" aria-pressed="true" title="Silenciar o activar sonido (M)">
+            Sonido
+          </button>
+          <button type="button" id="btn-crt" class="tool-btn is-active" aria-pressed="true" title="Efecto monitor CRT (C)">
+            CRT
+          </button>
+          <button type="button" id="btn-fx" class="tool-btn is-active" aria-pressed="true" title="Efectos visuales y vibración (V)">
+            FX
+          </button>
+        </div>
       </div>
     </header>
 
@@ -99,12 +105,12 @@
           <section class="info-section" aria-labelledby="sec-scores">
             <h2 id="sec-scores">Tabla de Puntos</h2>
             <ul class="score-list">
-              <li><span>Cabeza de Ciempiés</span><strong>20 pts</strong></li>
-              <li><span>Segmento de Cuerpo</span><strong>5 pts</strong></li>
-              <li><span>Pulga (Flea)</span><strong>200 pts</strong></li>
-              <li><span>Araña (cercanía)</span><strong>300 / 600 / 900</strong></li>
-              <li><span>Hongo destruido</span><strong>1 pt</strong></li>
-              <li class="bonus-row"><span>Vida extra cada</span><strong>12,000 pts</strong></li>
+              <li><span class="score-label">Cabeza</span><span class="score-dots" aria-hidden="true"></span><strong>20 pts</strong></li>
+              <li><span class="score-label">Cuerpo</span><span class="score-dots" aria-hidden="true"></span><strong>5 pts</strong></li>
+              <li><span class="score-label">Pulga</span><span class="score-dots" aria-hidden="true"></span><strong>200 pts</strong></li>
+              <li><span class="score-label">Araña</span><span class="score-dots" aria-hidden="true"></span><strong>300 / 600 / 900</strong></li>
+              <li><span class="score-label">Hongo</span><span class="score-dots" aria-hidden="true"></span><strong>1 pt</strong></li>
+              <li class="bonus-row"><span class="score-label">Vida extra</span><span class="score-dots" aria-hidden="true"></span><strong>12,000 pts</strong></li>
             </ul>
           </section>
         </div>
@@ -112,19 +118,12 @@
     </main>
 
     <footer class="arcade-footer">
-      <div class="footer-credits">
-        <p class="footer-title">Centipede (1981) · Remake en p5.js</p>
-        <p class="footer-team">
-          Créditos: <strong>Farid</strong>, <strong>Daniela</strong>, <strong>Ángel</strong> y <strong>Nicolás</strong>
-          <span aria-hidden="true">·</span>
-          Computación Visual UNAL
-        </p>
-      </div>
-      <div class="footer-meta">
-        <span>Tributo al clásico de Atari (1981)</span>
+      <p class="footer-team">
+        <strong>Farid</strong>, <strong>Daniela</strong>, <strong>Ángel</strong> y <strong>Nicolás</strong>
         <span aria-hidden="true">·</span>
-        <a href="https://github.com/Compu-Visual-UNAL20262/Centipede_1981" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </div>
+        Computación Visual UNAL
+      </p>
+      <p class="footer-meta">Centipede (1981) · Remake en p5.js</p>
     </footer>
 
     <div id="sr-announcer" class="sr-only" aria-live="polite"></div>
