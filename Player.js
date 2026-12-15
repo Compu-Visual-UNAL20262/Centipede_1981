@@ -82,17 +82,18 @@ class Player {
   handleMovement() {
     let moveX = 0;
     let moveY = 0;
+    const touch = (typeof window !== 'undefined' && window.touchInput) ? window.touchInput : {};
 
-    if (keyIsDown(LEFT_ARROW)) {
+    if (keyIsDown(LEFT_ARROW) || touch.left) {
       moveX -= this.speed;
     }
-    if (keyIsDown(RIGHT_ARROW)) {
+    if (keyIsDown(RIGHT_ARROW) || touch.right) {
       moveX += this.speed;
     }
-    if (keyIsDown(UP_ARROW)) {
+    if (keyIsDown(UP_ARROW) || touch.up) {
       moveY -= this.speed;
     }
-    if (keyIsDown(DOWN_ARROW)) {
+    if (keyIsDown(DOWN_ARROW) || touch.down) {
       moveY += this.speed;
     }
 
@@ -262,6 +263,9 @@ class Player {
     this.deathFrameIndex = 0;
     this.deathTimer = 0;
     this.playDeathSound();
+    if (typeof triggerPlayerDeathFX === 'function') {
+      triggerPlayerDeathFX(this.x + this.width / 2, this.y + this.height / 2);
+    }
   }
 
   playDeathSound() {
@@ -290,12 +294,16 @@ class Player {
     if (typeof lives !== 'undefined') {
       lives--;
       if (lives <= 0) {
-        if (typeof gameState !== 'undefined') {
-          gameState = 'ENDGAME';
+        if (typeof gameAudio !== 'undefined') {
+          gameAudio.stopAllLoops();
+        } else if (typeof SOUNDS !== 'undefined' && SOUNDS.track) {
+          SOUNDS.track.pause();
         }
 
-        if (typeof SOUNDS !== 'undefined' && SOUNDS.track) {
-          SOUNDS.track.pause();
+        if (typeof onGameOver === 'function') {
+          onGameOver();
+        } else if (typeof gameState !== 'undefined') {
+          gameState = 'ENDGAME';
         }
 
         this.isDying = false;
@@ -426,6 +434,9 @@ class Player {
       const spawnY = this.y;
 
       bullets.push(new Bullet(spawnX, spawnY, bulletSprite));
+      if (typeof spawnMuzzleSparks === 'function') {
+        spawnMuzzleSparks(spawnX + Math.floor(bulletWidth / 2), spawnY);
+      }
 
       const closestDistance = this.getClosestEntityDistanceY();
       const hasTargetAbove = Number.isFinite(closestDistance);
@@ -495,9 +506,23 @@ class Player {
       return;
     }
 
-    // Flicker during respawn invulnerability
-    if (this.invulnerableTimer > 0 && Math.floor(this.invulnerableTimer / 4) % 2 === 0) {
-      return;
+    // Respawn invulnerability indicator + flicker
+    if (this.invulnerableTimer > 0) {
+      push();
+      noFill();
+      stroke(0, 255, 220, 170);
+      strokeWeight(1);
+      const pad = 3;
+      const sx = Math.floor(this.x) - pad;
+      const sy = Math.floor(this.y) - pad;
+      const sw = this.width + pad * 2;
+      const sh = this.height + pad * 2;
+      rect(sx, sy, sw, sh);
+      pop();
+
+      if (Math.floor(this.invulnerableTimer / 4) % 2 === 0) {
+        return;
+      }
     }
 
     const justShot =

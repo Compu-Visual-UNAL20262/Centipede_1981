@@ -5,7 +5,9 @@
   <p><sub><em>Original Atari Centipede (1981) Arcade Sideart / Marquee Illustration with animated CRT scanlines & laser sweep effect. Sourced via <a href="https://www.reddit.com/r/1980s/comments/1oz3jdu/centipede_1981/">r/1980s</a> (original Atari archival art; poster is not claimed as author).</em></sub></p>
 </div>
 
-A modular remake inspired by the legendary 1981 Atari arcade classic **Centipede**, developed using JavaScript and the [p5.js](https://p5js.org/) creative coding library. 
+A modular remake inspired by the legendary 1981 Atari arcade classic **Centipede**, developed using JavaScript and the [p5.js](https://p5js.org/) creative coding library.
+
+> 🎮 **Play Online (GitHub Pages):** [https://compu-visual-unal20262.github.io/Centipede_1981/](https://compu-visual-unal20262.github.io/Centipede_1981/)
 
 > 📌 **Note:** As a modern custom interpretation, this project is inspired by the original arcade game and deliberately adapts certain mechanics, visual assets, and audio choices rather than attempting a 1:1 pixel-exact hardware replica.
 
@@ -37,6 +39,11 @@ Alongside the centipede, players contend with hazardous side-spiders, falling fl
 | <img src="assets/controls_arrows.gif" alt="Arrow Controls" height="60" /><br><sub>**Arrow Keys / Movement**</sub> | Move the player ship across the designated lower player area (`PLAYER_AREA_Y`) |
 | <img src="assets/controls_space.gif" alt="Space Fire" height="40" /><br><sub>**Spacebar**</sub> | Fire laser bullets upward with rate-of-fire cooldown |
 | **Enter** | Start game from title screen / Restart after Game Over |
+| **P / Esc** | Pause or resume active gameplay |
+| **M** | Mute or unmute all game audio (saved in `localStorage`) |
+| **C** | Toggle CRT scanlines overlay |
+| **V** | Toggle reduced visual FX mode (disables screen shake & particles) |
+| **Touch D-Pad / Fire** | Automatically shown on touch devices or via the **Táctil** toolbar toggle |
 
 ### Core Mechanics & Scoring System
 - **The Mushroom Garden:** Mushrooms require 4 hits to destroy, updating damage frames on each strike (+1 point on destruction) and acting as barriers that redirect enemies.
@@ -177,16 +184,23 @@ Due to development timeframe constraints and sprint scope prioritization, the fo
 
 ---
 
-## 🚀 Running the Project Locally
+## 🚀 Running Locally & Deploying to GitHub Pages
 
+### Running Locally
 Because modern web browsers enforce **CORS (Cross-Origin Resource Sharing)** restrictions on local audio and image files (`file:///`), the project must be hosted through a local web server:
 
 1. Clone or extract this repository into your workspace.
 2. Launch a local HTTP server:
    - **VS Code:** Right-click [index.html](index.html) and choose **"Open with Live Server"**.
    - **Node.js:** Run `npx serve .` or `npx http-server`.
-   - **Python:** Run `python -m http.server 8000` and open `http://localhost:8000`.
+   - **Python:** Run `python3 -m http.server 8000` and open `http://localhost:8000`.
 3. Enjoy defending the garden!
+
+### Deploying to GitHub Pages
+This repository includes a static GitHub Actions workflow at [.github/workflows/deploy.yml](.github/workflows/deploy.yml) and [.nojekyll](.nojekyll):
+1. In GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. Push changes to `main` (or trigger the workflow manually via **Actions → Deploy to GitHub Pages → Run workflow**).
+3. The workflow validates [index.html](index.html), [style.css](style.css), assets, and JS syntax (`node --check`) before publishing to `https://compu-visual-unal20262.github.io/Centipede_1981/`.
 
 ---
 

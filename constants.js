@@ -107,6 +107,31 @@ const PALETTE_OFFSETS = [
   { x: 340, y: 351 }  // Nivel 14
 ];
 
+// Accent colors matched to each level's sprite palette in assets/sprite.png
+const LEVEL_ACCENT_COLORS = [
+  { primary: '#00ff66', secondary: '#ffffc1' }, // Nivel 1
+  { primary: '#ff2ec4', secondary: '#ffc100' }, // Nivel 2
+  { primary: '#00ffc0', secondary: '#ff3b3b' }, // Nivel 3
+  { primary: '#00ffc0', secondary: '#ffc000' }, // Nivel 4
+  { primary: '#00ffc1', secondary: '#ffff00' }, // Nivel 5
+  { primary: '#00ffff', secondary: '#4d7cff' }, // Nivel 6
+  { primary: '#00ff66', secondary: '#ffff00' }, // Nivel 7
+  { primary: '#00ffff', secondary: '#ffff00' }, // Nivel 8
+  { primary: '#ff3bff', secondary: '#ff4242' }, // Nivel 9
+  { primary: '#00ffc0', secondary: '#ffc000' }, // Nivel 10
+  { primary: '#00ffc1', secondary: '#ffffc1' }, // Nivel 11
+  { primary: '#00ff66', secondary: '#ff4242' }, // Nivel 12
+  { primary: '#ffff00', secondary: '#ff4242' }, // Nivel 13
+  { primary: '#00ff66', secondary: '#ffffc1' }  // Nivel 14
+];
+
+// ─── Persistence & Visual FX Settings ────────────────────────────────
+const HIGH_SCORE_STORAGE_KEY = 'centipede_1981_high_score';
+const SETTINGS_STORAGE_KEY = 'centipede_1981_settings';
+const DEFAULT_HIGH_SCORE = 16543;
+const MAX_PARTICLES = 90;
+const HUD_HEIGHT = 44;
+
 // ─── Dynamic Burst & Cooldown Settings ──────────────────────────────
 const NORMAL_SHOOT_COOLDOWN = 24;
 const RAPID_SHOOT_COOLDOWN = 4;
@@ -119,7 +144,7 @@ const MAX_SCAN_DISTANCE = CANVAS_HEIGHT;
 // Centipede
 const CENTIPEDE_LENGTH = 12;
 const INITIAL_X_CENTIPEDE = 5;
-const INITIAL_Y_CENTIPEDE = 2;
+const INITIAL_Y_CENTIPEDE = 3;
 const MIN_CENTIPEDE_SPEED = 3;
 
 // ─── Sound Settings & Audio Assets ───────────────────────────────────
@@ -137,28 +162,102 @@ const SOUNDS = {
   track: typeof Audio !== 'undefined' ? new Audio(SOUND_PATHS.track) : null
 };
 
+const gameAudio = {
+  muted: false,
+  autoplayBlocked: false,
+  spiderLoopActive: false,
+  setMuted(value) {
+    this.muted = Boolean(value);
+    if (this.muted) {
+      this.stopAllLoops();
+    }
+  },
+  markBlocked() {
+    if (!this.autoplayBlocked) {
+      this.autoplayBlocked = true;
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('centipede:audioblocked'));
+      }
+    }
+  },
+  markUnlocked() {
+    if (this.autoplayBlocked) {
+      this.autoplayBlocked = false;
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('centipede:audiounlocked'));
+      }
+    }
+  },
+  syncSpiderLoop(shouldPlay) {
+    if (!SOUNDS.spider) return;
+    if (this.muted || !shouldPlay) {
+      if (this.spiderLoopActive) {
+        try {
+          SOUNDS.spider.pause();
+          SOUNDS.spider.currentTime = 0;
+        } catch (e) {}
+        this.spiderLoopActive = false;
+      }
+      return;
+    }
+
+    if (!this.spiderLoopActive) {
+      try {
+        SOUNDS.spider.loop = true;
+        SOUNDS.spider.volume = 0.45;
+        const p = SOUNDS.spider.play();
+        this.spiderLoopActive = true;
+        if (p && typeof p.then === 'function') {
+          p.then(() => this.markUnlocked()).catch(() => {
+            this.spiderLoopActive = false;
+            this.markBlocked();
+          });
+        }
+      } catch (e) {
+        this.spiderLoopActive = false;
+      }
+    }
+  },
+  stopAllLoops() {
+    this.spiderLoopActive = false;
+    try {
+      if (SOUNDS.spider) {
+        SOUNDS.spider.pause();
+        SOUNDS.spider.currentTime = 0;
+      }
+      if (SOUNDS.track) {
+        SOUNDS.track.pause();
+        SOUNDS.track.currentTime = 0;
+      }
+    } catch (e) {}
+  }
+};
+
 /**
  * Utility function to play an audio effect safely with support for overlaps.
  * Uses cloneNode() to allow overlapping sound instances (e.g., rapid fire).
- * Catches and ignores autoplay restrictions gracefully.
+ * Respects mute state and handles autoplay restrictions gracefully.
  * @param {HTMLAudioElement|null} sound
+ * @param {number} [volume=0.65]
  * @returns {HTMLAudioElement|null}
  */
-function playSound(sound) {
-  if (!sound) return null;
+function playSound(sound, volume = 0.65) {
+  if (!sound || gameAudio.muted) return null;
   try {
     if (typeof sound.cloneNode === 'function') {
       const clone = sound.cloneNode();
+      clone.volume = volume;
       const playPromise = clone.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {});
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(() => gameAudio.markUnlocked()).catch(() => gameAudio.markBlocked());
       }
       return clone;
     } else if (typeof sound.play === 'function') {
+      sound.volume = volume;
       sound.currentTime = 0;
       const playPromise = sound.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {});
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(() => gameAudio.markUnlocked()).catch(() => gameAudio.markBlocked());
       }
       return sound;
     }

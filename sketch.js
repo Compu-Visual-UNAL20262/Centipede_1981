@@ -1,15 +1,19 @@
-let score;
-let lives;
-let gameState;
-let currentLevel;
+let score = 0;
+let lives = 3;
+let gameState = 'START';
+let currentLevel = 1;
+let highScore = DEFAULT_HIGH_SCORE;
+let isNewHighScore = false;
 
-let mushrooms;
-let centipedes;
-let bullets;
-let explosions;
-let flea;
+let mushrooms = [];
+let centipedes = [];
+let bullets = [];
+let explosions = [];
+let flea = null;
 let fleaCooldown = 0;
 let floatingScores = [];
+let particles = [];
+let spider = null;
 
 let player;
 let gridManager;
@@ -21,6 +25,169 @@ let mushroomSprites;
 let centipedeSprites;
 let spiderSprites;
 let fleaSprites;
+let explosionSprites;
+
+// Visual FX & Banner State
+let shakeFrames = 0;
+let shakeMagnitude = 0;
+let bannerText = '';
+let bannerSubText = '';
+let bannerTimer = 0;
+let bannerDuration = 90;
+let bannerColor = '#00ff66';
+
+let crtEnabled = true;
+let reducedFX = false;
+let touchVisible = false;
+let uiInitialized = false;
+let lastHudSnapshot = { state: '', level: -1, score: -1, high: -1 };
+
+if (typeof window !== 'undefined') {
+  window.touchInput = {
+    left: false,
+    right: false,
+    up: false,
+    down: false,
+    fire: false
+  };
+}
+
+function getLevelAccent() {
+  const idx = (currentLevel - 1) % LEVEL_ACCENT_COLORS.length;
+  return LEVEL_ACCENT_COLORS[idx] || LEVEL_ACCENT_COLORS[0];
+}
+
+function applyLevelThemeToDOM() {
+  if (typeof document === 'undefined') return;
+  const accent = getLevelAccent();
+  const root = document.documentElement;
+  root.style.setProperty('--accent-primary', accent.primary);
+  root.style.setProperty('--accent-secondary', accent.secondary);
+}
+
+function loadPersistedState() {
+  try {
+    const savedHigh = localStorage.getItem(HIGH_SCORE_STORAGE_KEY);
+    if (savedHigh !== null) {
+      const parsed = parseInt(savedHigh, 10);
+      if (Number.isFinite(parsed) && parsed >= DEFAULT_HIGH_SCORE) {
+        highScore = parsed;
+      }
+    }
+
+    const rawSettings = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (rawSettings) {
+      const s = JSON.parse(rawSettings);
+      if (typeof s.muted === 'boolean') gameAudio.setMuted(s.muted);
+      if (typeof s.crtEnabled === 'boolean') crtEnabled = s.crtEnabled;
+      if (typeof s.reducedFX === 'boolean') reducedFX = s.reducedFX;
+      if (typeof s.touchVisible === 'boolean') touchVisible = s.touchVisible;
+    }
+  } catch (e) {
+    // Ignore storage access issues in restricted contexts
+  }
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        muted: gameAudio.muted,
+        crtEnabled,
+        reducedFX,
+        touchVisible
+      })
+    );
+  } catch (e) {}
+}
+
+function saveHighScore() {
+  try {
+    localStorage.setItem(HIGH_SCORE_STORAGE_KEY, String(highScore));
+  } catch (e) {}
+}
+
+function announceSR(message) {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('sr-announcer');
+  if (el) {
+    el.textContent = message;
+  }
+}
+
+function triggerScreenShake(magnitude, frames) {
+  if (reducedFX) return;
+  shakeMagnitude = Math.max(shakeMagnitude, magnitude);
+  shakeFrames = Math.max(shakeFrames, frames);
+}
+
+function triggerPlayerDeathFX(cx, cy) {
+  triggerScreenShake(7, 18);
+  const accent = getLevelAccent();
+  spawnParticles(cx, cy, 24, accent.secondary, 3.4);
+  spawnParticles(cx, cy, 14, '#ff4769', 2.6);
+}
+
+function spawnMuzzleSparks(x, y) {
+  if (reducedFX) return;
+  const accent = getLevelAccent();
+  spawnParticles(x, y, 4, accent.secondary, 1.8, -1.6);
+}
+
+function spawnParticles(x, y, count, colorHex, speedScale = 2.2, biasY = 0) {
+  if (reducedFX) return;
+  for (let i = 0; i < count; i++) {
+    if (particles.length >= MAX_PARTICLES) {
+      particles.shift();
+    }
+    const angle = random(TWO_PI);
+    const spd = random(0.6, speedScale);
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd + biasY,
+      size: random() < 0.35 ? 3 : 2,
+      life: Math.floor(random(14, 28)),
+      maxLife: 28,
+      color: colorHex
+    });
+  }
+}
+
+function updateAndRenderParticles() {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.vx *= 0.94;
+    pt.vy *= 0.94;
+    pt.life--;
+
+    if (pt.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+
+    const alpha = Math.floor(map(pt.life, 0, pt.maxLife, 40, 255, true));
+    const c = color(pt.color);
+    c.setAlpha(alpha);
+    push();
+    noStroke();
+    fill(c);
+    rect(Math.floor(pt.x), Math.floor(pt.y), pt.size, pt.size);
+    pop();
+  }
+}
+
+function showBanner(textStr, subStr = '', colorHex = null, duration = 90) {
+  bannerText = textStr;
+  bannerSubText = subStr;
+  bannerColor = colorHex || getLevelAccent().primary;
+  bannerDuration = duration;
+  bannerTimer = duration;
+}
 
 function updateLevelSprites() {
   let paletteIndex = (currentLevel - 1) % PALETTE_OFFSETS.length;
@@ -46,20 +213,19 @@ function updateLevelSprites() {
     centipedeBodyB: spriteSheet.get(p.x + CENTIPEDE_SPRITES.centipedeBodyB.x, p.y + CENTIPEDE_SPRITES.centipedeBodyB.y, CENTIPEDE_SPRITES.centipedeBodyB.w, CENTIPEDE_SPRITES.centipedeBodyB.h),
     centipedeBodyC: spriteSheet.get(p.x + CENTIPEDE_SPRITES.centipedeBodyC.x, p.y + CENTIPEDE_SPRITES.centipedeBodyC.y, CENTIPEDE_SPRITES.centipedeBodyC.w, CENTIPEDE_SPRITES.centipedeBodyC.h),
     centipedeBodyD: spriteSheet.get(p.x + CENTIPEDE_SPRITES.centipedeBodyD.x, p.y + CENTIPEDE_SPRITES.centipedeBodyD.y, CENTIPEDE_SPRITES.centipedeBodyD.w, CENTIPEDE_SPRITES.centipedeBodyD.h),
-  }
+  };
 
   spiderSprites = {
     spiderA: spriteSheet.get(p.x + SPIDER_SPRITES.spiderA.x, p.y + SPIDER_SPRITES.spiderA.y, SPIDER_SPRITES.spiderA.w, SPIDER_SPRITES.spiderA.h),
     spiderB: spriteSheet.get(p.x + SPIDER_SPRITES.spiderB.x, p.y + SPIDER_SPRITES.spiderB.y, SPIDER_SPRITES.spiderB.w, SPIDER_SPRITES.spiderB.h),
     spiderC: spriteSheet.get(p.x + SPIDER_SPRITES.spiderC.x, p.y + SPIDER_SPRITES.spiderC.y, SPIDER_SPRITES.spiderC.w, SPIDER_SPRITES.spiderC.h),
-  }
+  };
 
   explosionSprites = {
     explosionA: spriteSheet.get(p.x + EXPLOSION_SPRITES.explosionA.x, p.y + EXPLOSION_SPRITES.explosionA.y, EXPLOSION_SPRITES.explosionA.w, EXPLOSION_SPRITES.explosionA.h),
     explosionB: spriteSheet.get(p.x + EXPLOSION_SPRITES.explosionB.x, p.y + EXPLOSION_SPRITES.explosionB.y, EXPLOSION_SPRITES.explosionB.w, EXPLOSION_SPRITES.explosionB.h),
     explosionC: spriteSheet.get(p.x + EXPLOSION_SPRITES.explosionC.x, p.y + EXPLOSION_SPRITES.explosionC.y, EXPLOSION_SPRITES.explosionC.w, EXPLOSION_SPRITES.explosionC.h),
-
-  }
+  };
 
   fleaSprites = FLEA_SPRITES.map(s =>
     spriteSheet.get(p.x + s.x, p.y + s.y, s.w, s.h)
@@ -68,26 +234,33 @@ function updateLevelSprites() {
   if (player) {
     player.sprites = playerSprites;
   }
+
+  applyLevelThemeToDOM();
 }
 
-
 async function setup() {
+  loadPersistedState();
+
   spriteSheet = await loadImage('assets/sprite.png');
-  createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
+  const cnv = createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
+  if (typeof document !== 'undefined' && document.getElementById('canvas-holder')) {
+    cnv.parent('canvas-holder');
+  }
   noSmooth();
 
   mushrooms = [];
-  centipedeSegments = [];
   bullets = [];
   centipedes = [];
   explosions = [];
   floatingScores = [];
+  particles = [];
   spider = null;
   flea = null;
   fleaCooldown = 0;
 
+  score = 0;
+  lives = 3;
   gameState = 'START';
-
   currentLevel = 1;
   updateLevelSprites();
 
@@ -95,6 +268,8 @@ async function setup() {
   gridManager.generateLevel();
   spawnCentipede();
 
+  initUIControls();
+  syncDOMState();
 }
 
 function draw() {
@@ -102,96 +277,29 @@ function draw() {
 
   switch (gameState) {
     case 'INGAME':
-
-      for (let m of mushrooms) {
-        m.render();
-      }
-
-      for (let c of centipedes) {
-        if (!player.isDying) {
-          c.update();
-          checkCentipedeCollision();
-        }
-        c.render();
-      }
-
-      if (spider) {
-        spider.update();
-        spider.render();
-        checkSpiderCollision();
-        if (spider.isOutOfBoundX()) {
-          spider = null;
-        }
-      } else {
-        if (random() < SPIDER_SPAWN_CHANCE) {
-          spider = new Spider(spiderSprites);
-        }
-      }
-
-
-      if (flea) {
-        flea.update(score);
-        flea.render();
-        if (!flea.isActive) {
-          flea = null;
-          fleaCooldown = FLEA_SPAWN_COOLDOWN_FRAMES;
-        }
-      } else {
-        if (fleaCooldown > 0) {
-          fleaCooldown--;
-        } else {
-          // Probabilidad reducida al inicio (nivel 1 y puntaje bajo)
-          let spawnChance = (currentLevel === 1 && score < FLEA_INITIAL_SCORE_THRESHOLD)
-            ? FLEA_SPAWN_CHANCE_INITIAL
-            : FLEA_SPAWN_CHANCE_NORMAL;
-
-          if (random() < spawnChance) {
-            flea = new Flea(floor(random(COLS)), fleaSprites);
-          }
-        }
-      }
-
-      if (keyIsDown(' ')) {
-        player.shoot(bulletSprite);
-      }
-      player.update();
-      player.render();
-
-      for (let i = bullets.length - 1; i >= 0; i--) {
-        let b = bullets[i];
-        b.move();
-        b.render();
-
-        if (!b.isActive) {
-          bullets.splice(i, 1);
-        }
-      }
-
-      for (let i = explosions.length - 1; i >= 0; i--) {
-        const explosion = explosions[i];
-        explosion.render();
-
-        if (explosion.finished) {
-          explosions.splice(i, 1);
-        }
-      }
-
-      for (let i = floatingScores.length - 1; i >= 0; i--) {
-        const fs = floatingScores[i];
-        drawRetroText(fs.text, Math.floor(fs.x), Math.floor(fs.y), 12);
-        fs.timer--;
-        if (fs.timer <= 0) {
-          floatingScores.splice(i, 1);
-        }
-      }
-
-      checkCollisions();
-
+      updateGameplay();
+      renderWorldWithShake();
+      drawBanner();
       drawUI();
       break;
 
-    case "START":
+    case 'PAUSED':
+      gameAudio.syncSpiderLoop(false);
+      renderWorldScene();
+      drawUI();
+      drawPauseOverlay();
+      break;
+
     case 'ENDGAME':
+      gameAudio.syncSpiderLoop(false);
+      renderWorldScene();
+      drawUI();
+      drawGameOverScreen();
+      break;
+
+    case 'START':
+    default:
+      gameAudio.syncSpiderLoop(false);
       for (let m of mushrooms) {
         m.render();
       }
@@ -199,9 +307,180 @@ function draw() {
         c.update();
         c.render();
       }
-      score = 16543;
       drawStartScreen();
       break;
+  }
+
+  syncSidePanelStats();
+}
+
+function updateGameplay() {
+  for (let c of centipedes) {
+    if (!player.isDying) {
+      c.update();
+      checkCentipedeCollision();
+    }
+  }
+
+  if (spider) {
+    spider.update();
+    checkSpiderCollision();
+    if (spider.isOutOfBoundX()) {
+      spider = null;
+    }
+  } else if (random() < SPIDER_SPAWN_CHANCE) {
+    spider = new Spider(spiderSprites);
+  }
+
+  gameAudio.syncSpiderLoop(Boolean(spider && !player.isDying));
+
+  if (flea) {
+    flea.update(score);
+    if (!flea.isActive) {
+      flea = null;
+      fleaCooldown = FLEA_SPAWN_COOLDOWN_FRAMES;
+    }
+  } else if (fleaCooldown > 0) {
+    fleaCooldown--;
+  } else {
+    const spawnChance = (currentLevel === 1 && score < FLEA_INITIAL_SCORE_THRESHOLD)
+      ? FLEA_SPAWN_CHANCE_INITIAL
+      : FLEA_SPAWN_CHANCE_NORMAL;
+
+    if (random() < spawnChance) {
+      flea = new Flea(floor(random(COLS)), fleaSprites);
+    }
+  }
+
+  const touchFiring = typeof window !== 'undefined' && window.touchInput && window.touchInput.fire;
+  if (keyIsDown(' ') || keyIsDown(32) || touchFiring) {
+    player.shoot(bulletSprite);
+  }
+
+  player.update();
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    let b = bullets[i];
+    b.move();
+    if (!b.isActive) {
+      bullets.splice(i, 1);
+    }
+  }
+
+  checkCollisions();
+}
+
+function renderWorldWithShake() {
+  push();
+  if (!reducedFX && shakeFrames > 0) {
+    const sx = random(-shakeMagnitude, shakeMagnitude);
+    const sy = random(-shakeMagnitude, shakeMagnitude);
+    translate(Math.round(sx), Math.round(sy));
+    shakeFrames--;
+    shakeMagnitude *= 0.88;
+    if (shakeFrames <= 0) shakeMagnitude = 0;
+  }
+  renderWorldScene();
+  pop();
+}
+
+function drawPlayerAreaBoundary() {
+  const accent = getLevelAccent();
+  const c = color(accent.primary);
+  c.setAlpha(55);
+  push();
+  stroke(c);
+  strokeWeight(1);
+  for (let x = 0; x < width; x += 12) {
+    line(x, PLAYER_AREA_Y, x + 5, PLAYER_AREA_Y);
+  }
+  pop();
+}
+
+function renderWorldScene() {
+  drawPlayerAreaBoundary();
+
+  for (let m of mushrooms) {
+    m.render();
+  }
+
+  for (let c of centipedes) {
+    c.render();
+  }
+
+  if (spider) {
+    spider.render();
+  }
+
+  if (flea) {
+    flea.render();
+  }
+
+  if (player) {
+    player.render();
+  }
+
+  for (let b of bullets) {
+    b.render();
+  }
+
+  for (let i = explosions.length - 1; i >= 0; i--) {
+    const explosion = explosions[i];
+    explosion.render();
+    if (explosion.finished) {
+      explosions.splice(i, 1);
+    }
+  }
+
+  updateAndRenderParticles();
+
+  for (let i = floatingScores.length - 1; i >= 0; i--) {
+    const fs = floatingScores[i];
+    if (gameState === 'INGAME') {
+      fs.y -= 0.45;
+      fs.timer--;
+    }
+
+    if (fs.timer <= 0) {
+      floatingScores.splice(i, 1);
+      continue;
+    }
+
+    // Crisp backing pill for high contrast over mushrooms
+    const textW = fs.text.length * 11;
+    const fx = Math.floor(constrain(fs.x, 4, width - textW - 8));
+    const fy = Math.floor(constrain(fs.y, HUD_HEIGHT + 4, height - 16));
+    push();
+    noStroke();
+    fill(0, 0, 0, 190);
+    rect(fx - 3, fy - 2, textW + 6, 15, 3);
+    pop();
+    drawRetroText(fs.text, fx, fy, 11);
+  }
+}
+
+function drawBanner() {
+  if (bannerTimer <= 0 || !bannerText) return;
+  bannerTimer--;
+
+  const boxW = Math.max(210, bannerText.length * 16 + 36);
+  const boxH = bannerSubText ? 48 : 32;
+  const bx = Math.floor((width - boxW) / 2);
+  const by = HUD_HEIGHT + 12;
+
+  push();
+  fill(6, 8, 20, 225);
+  stroke(bannerColor);
+  strokeWeight(2);
+  rect(bx, by, boxW, boxH, 6);
+  pop();
+
+  const titleW = bannerText.length * 14;
+  drawRetroText(bannerText, Math.floor((width - titleW) / 2), by + 8, 14);
+
+  if (bannerSubText) {
+    const subW = bannerSubText.length * 9;
+    drawRetroText(bannerSubText, Math.floor((width - subW) / 2), by + 29, 9);
   }
 }
 
@@ -219,7 +498,6 @@ function drawRetroText(textStr, startX, startY, renderSize = 16, paletteIdx = nu
     let dx = startX + i * renderSize;
     let dy = startY;
 
-    // para los espacios
     if (char === ' ') continue;
 
     let sx = -1;
@@ -227,27 +505,22 @@ function drawRetroText(textStr, startX, startY, renderSize = 16, paletteIdx = nu
     let code = char.charCodeAt(0);
 
     if (code >= 48 && code <= 57) {
-      // 0 al 9
       sx = p.x + (code - 48) * 9;
       sy = p.y + 108;
       charH = 8;
     } else if (code >= 65 && code <= 79) {
-      // A a O
       sx = p.x + (code - 65) * 9;
       sy = p.y + 91;
       charH = 7;
     } else if (code >= 80 && code <= 90) {
-      // P a Z
       sx = p.x + (code - 80) * 9;
       sy = p.y + 100;
       charH = 7;
     } else if (char === '©' || char === '@') {
-      // copyright
       sx = p.x + 99;
       sy = p.y + 100;
       charH = 7;
     } else if (char === ':') {
-      // dos puntos
       sx = p.x + 126;
       sy = p.y + 108;
       charH = 8;
@@ -259,7 +532,6 @@ function drawRetroText(textStr, startX, startY, renderSize = 16, paletteIdx = nu
   }
 }
 
-
 function hasHighScoreTextAt(targetCol, targetRow) {
   const startRow = 3;
   const lineIdx = targetRow - startRow;
@@ -268,17 +540,14 @@ function hasHighScoreTextAt(targetCol, targetRow) {
   const line = HIGH_SCORES_TEXT[lineIdx];
   if (!line || line.length === 0) return false;
 
-
   const lineStartCol = Math.floor((COLS - line.length) / 2);
   const charIdx = targetCol - lineStartCol;
-
 
   if (charIdx >= 0 && charIdx < line.length && line[charIdx] !== ' ') {
     return true;
   }
   return false;
 }
-
 
 function spawnCentipede() {
   centipedes = [];
@@ -294,6 +563,8 @@ function levelUp() {
   bullets = [];
   updateLevelSprites();
   spawnCentipede();
+  showBanner('LEVEL ' + currentLevel, 'SPEED UP', getLevelAccent().primary, 95);
+  announceSR('Nivel ' + currentLevel);
 }
 
 function checkSpiderCollision() {
@@ -325,6 +596,8 @@ function checkCentipedeCollision() {
 }
 
 function checkCollisions() {
+  const accent = getLevelAccent();
+
   for (let i = bullets.length - 1; i >= 0; i--) {
     let b = bullets[i];
     for (let j = mushrooms.length - 1; j >= 0; j--) {
@@ -332,19 +605,22 @@ function checkCollisions() {
       let mCenterX = m.x + TILE_SIZE / 2;
       let mCenterY = m.y + TILE_SIZE / 2;
 
-
       if (dist(b.x, b.y, mCenterX, mCenterY) < COLLISION_RADIUS) {
         b.isActive = false;
         bullets.splice(i, 1);
 
-
         if (m.takeDamage()) {
           mushrooms.splice(j, 1);
           addScore(1);
+          spawnParticles(mCenterX, mCenterY, 8, accent.primary, 2.1);
+        } else {
+          spawnParticles(mCenterX, mCenterY, 4, accent.secondary, 1.5);
         }
         break;
       }
     }
+
+    if (!b.isActive) continue;
 
     for (let c = centipedes.length - 1; c >= 0; c--) {
       const centipede = centipedes[c];
@@ -357,6 +633,8 @@ function checkCollisions() {
 
         if (dist(b.x, b.y, segCenterX, segCenterY) < COLLISION_RADIUS) {
           explosions.push(new Explosion(segment.x, segment.y, explosionSprites));
+          spawnParticles(segCenterX, segCenterY, segment.isHead ? 14 : 9, accent.primary, 2.5);
+
           mushrooms.push(new Mushroom(segment.col, segment.row));
           b.isActive = false;
           bullets.splice(i, 1);
@@ -364,6 +642,13 @@ function checkCollisions() {
 
           if (segment.isHead) {
             addScore(15);
+            triggerScreenShake(2.5, 6);
+            floatingScores.push({
+              text: '20',
+              x: segment.x,
+              y: segment.y,
+              timer: 28
+            });
           }
 
           const newCentipede = centipede.hitSegment(s);
@@ -390,6 +675,9 @@ function checkCollisions() {
 
       if (dist(b.x, b.y, spiderCenterX, spiderCenterY) < COLLISION_RADIUS_SPIDER) {
         explosions.push(new Explosion(spider.x, spider.y, explosionSprites));
+        spawnParticles(spiderCenterX, spiderCenterY, 16, accent.secondary, 2.9);
+        triggerScreenShake(3.2, 8);
+
         b.isActive = false;
         bullets.splice(i, 1);
 
@@ -399,10 +687,11 @@ function checkCollisions() {
           text: String(pts),
           x: spider.x,
           y: spider.y,
-          timer: 35
+          timer: 40
         });
 
         spider = null;
+        gameAudio.syncSpiderLoop(false);
       }
     }
 
@@ -416,20 +705,24 @@ function checkCollisions() {
 
         if (flea.takeDamage()) {
           explosions.push(new Explosion(flea.x, flea.y, explosionSprites));
+          spawnParticles(fleaCenterX, fleaCenterY, 14, accent.primary, 2.6);
+          triggerScreenShake(2.5, 6);
+
           const pts = (typeof FLEA_POINTS !== 'undefined' ? FLEA_POINTS : 200);
           addScore(pts);
           floatingScores.push({
             text: String(pts),
             x: flea.x,
             y: flea.y,
-            timer: 35
+            timer: 40
           });
           flea = null;
           fleaCooldown = FLEA_SPAWN_COOLDOWN_FRAMES;
+        } else {
+          spawnParticles(fleaCenterX, fleaCenterY, 6, accent.secondary, 1.8);
         }
       }
     }
-
   }
 
   if (centipedes.length === 0) {
@@ -442,12 +735,21 @@ function addScore(points) {
   let prevScore = score;
   score += points;
 
+  if (score > highScore) {
+    highScore = score;
+    isNewHighScore = true;
+    saveHighScore();
+  }
+
   // Bonus de vida extra cada 12000 puntos
   if (typeof BONUS_LIFE_SCORE !== 'undefined') {
     let prevBonuses = Math.floor(prevScore / BONUS_LIFE_SCORE);
     let currentBonuses = Math.floor(score / BONUS_LIFE_SCORE);
     if (currentBonuses > prevBonuses) {
       lives += (currentBonuses - prevBonuses);
+      showBanner('EXTRA LIFE', '1UP AWARDED', '#ffffc1', 90);
+      spawnParticles(width / 2, HUD_HEIGHT / 2, 16, '#ffffc1', 2.8);
+      announceSR('Vida extra obtenida');
     }
   }
 }
@@ -470,81 +772,472 @@ function calculateSpiderPoints(sp, pl) {
   }
 }
 
+function onGameOver() {
+  gameState = 'ENDGAME';
+  gameAudio.stopAllLoops();
+  if (score >= highScore && score > 0) {
+    highScore = score;
+    saveHighScore();
+  }
+  syncDOMState();
+  announceSR('Fin del juego. Puntaje final: ' + score);
+}
+
+function togglePause() {
+  if (gameState === 'INGAME') {
+    gameState = 'PAUSED';
+    gameAudio.syncSpiderLoop(false);
+    syncDOMState();
+    announceSR('Juego en pausa');
+  } else if (gameState === 'PAUSED') {
+    gameState = 'INGAME';
+    syncDOMState();
+    announceSR('Juego reanudado');
+  }
+}
+
 function startNewGame() {
   score = 0;
   lives = 3;
   currentLevel = 1;
+  isNewHighScore = false;
+  shakeFrames = 0;
+  shakeMagnitude = 0;
+  bannerTimer = 0;
   updateLevelSprites();
 
   gameState = 'INGAME';
 
-  player = new Player(CANVAS_WIDTH / 2, CANVAS_HEIGHT - TILE_SIZE * 2, playerSprites);
+  player = new Player(CANVAS_WIDTH / 2 - PLAYER_SPRITES.idle.w, CANVAS_HEIGHT - TILE_SIZE * 2, playerSprites);
   bullets = [];
   explosions = [];
   floatingScores = [];
+  particles = [];
 
   spider = null;
   flea = null;
   fleaCooldown = FLEA_SPAWN_COOLDOWN_FRAMES;
 
   gridManager.generateLevel();
-
   spawnCentipede();
 
-  if (typeof SOUNDS !== 'undefined' && SOUNDS.track) {
-    SOUNDS.spider.loop = true;
-    SOUNDS.spider.currentTime = 0;
-    SOUNDS.spider.play().catch(() => { });
-  }
-
+  gameAudio.stopAllLoops();
+  showBanner('LEVEL 1', 'GET READY', getLevelAccent().primary, 75);
+  syncDOMState();
+  announceSR('Partida iniciada, nivel 1');
 }
 
 function drawStartScreen() {
-  const startRow = 3;
-  const charWidth = 16;
-  for (let i = 0; i < HIGH_SCORES_TEXT.length; i++) {
-    const line = HIGH_SCORES_TEXT[i];
-    if (!line) continue;
-    const totalW = line.length * charWidth;
-    const x = Math.floor((width - totalW) / 2);
-    const y = (startRow + i) * TILE_SIZE;
-    drawRetroText(line, x, y, charWidth);
+  const accent = getLevelAccent();
+
+  // Dim animated background so arcade panel stays crystal clear
+  push();
+  noStroke();
+  fill(4, 6, 16, 198);
+  rect(20, 56, width - 40, height - 76, 10);
+  noFill();
+  stroke(accent.primary);
+  strokeWeight(2);
+  rect(20, 56, width - 40, height - 76, 10);
+  pop();
+
+  // Title header
+  const title = 'CENTIPEDE';
+  const titleSize = 26;
+  const titleX = Math.floor((width - title.length * titleSize) / 2);
+  drawRetroText(title, titleX, 76, titleSize);
+
+  const sub = '1981 ARCADE';
+  const subSize = 10;
+  drawRetroText(sub, Math.floor((width - sub.length * subSize) / 2), 112, subSize);
+
+  // High score leaderboard
+  const tableLines = HIGH_SCORES_TEXT.slice(0, 9);
+  for (let i = 0; i < tableLines.length; i++) {
+    let line = tableLines[i];
+    if (i === 1 && highScore > DEFAULT_HIGH_SCORE) {
+      line = String(highScore) + ' YOU';
+    }
+    const size = i === 0 ? 14 : 13;
+    const x = Math.floor((width - line.length * size) / 2);
+    const y = 142 + i * 22;
+    drawRetroText(line, x, y, size);
+  }
+
+  const bonusLine = 'BONUS EVERY 12000';
+  drawRetroText(bonusLine, Math.floor((width - bonusLine.length * 11) / 2), 362, 11);
+
+  const controlsHint = 'ARROWS MOVE  SPACE FIRE';
+  drawRetroText(controlsHint, Math.floor((width - controlsHint.length * 10) / 2), 392, 10);
+
+  // Blinking start prompt
+  if (Math.floor(frameCount / 28) % 2 === 0) {
+    const prompt = 'PRESS ENTER TO START';
+    drawRetroText(prompt, Math.floor((width - prompt.length * 13) / 2), 438, 13);
   }
 
   drawUI();
 }
 
-function drawUI() {
-  fill(255);
+function drawPauseOverlay() {
+  const accent = getLevelAccent();
+  push();
   noStroke();
-  textSize(18);
-  textAlign(CENTER, TOP);
+  fill(4, 6, 16, 190);
+  rect(0, HUD_HEIGHT, width, height - HUD_HEIGHT);
 
+  const cardW = 340;
+  const cardH = 170;
+  const cx = Math.floor((width - cardW) / 2);
+  const cy = Math.floor((height - cardH) / 2);
 
-  let scoreStr = String(score).padStart(2, '0');
+  fill(8, 11, 24, 245);
+  stroke(accent.primary);
+  strokeWeight(2);
+  rect(cx, cy, cardW, cardH, 10);
+  pop();
 
-  drawRetroText(scoreStr, width / 2 - (scoreStr.length * 16) / 2, 10);
+  const title = 'PAUSED';
+  drawRetroText(title, Math.floor((width - title.length * 24) / 2), Math.floor(height / 2 - 58), 24);
 
-  let startX = 16;
-  let lifeY = 10;
-  let iconWidth = 12;
-  let iconHeight = 16;
-  let spacing = 16;
-  for (let i = 0; i < lives; i++) {
-    let currentX = startX + i * spacing;
+  const resumeLine = 'P OR ESC TO RESUME';
+  drawRetroText(resumeLine, Math.floor((width - resumeLine.length * 11) / 2), Math.floor(height / 2 + 2), 11);
 
-    image(playerSprites.idle, currentX, lifeY, iconWidth, iconHeight);
+  const restartLine = 'ENTER TO RESTART';
+  drawRetroText(restartLine, Math.floor((width - restartLine.length * 11) / 2), Math.floor(height / 2 + 30), 11);
+}
+
+function drawGameOverScreen() {
+  const accent = getLevelAccent();
+  push();
+  noStroke();
+  fill(4, 6, 16, 205);
+  rect(0, HUD_HEIGHT, width, height - HUD_HEIGHT);
+
+  const cardW = 376;
+  const cardH = 264;
+  const cx = Math.floor((width - cardW) / 2);
+  const cy = Math.floor((height - cardH) / 2) + 8;
+
+  fill(8, 11, 24, 245);
+  stroke(isNewHighScore ? accent.secondary : '#ff4769');
+  strokeWeight(2);
+  rect(cx, cy, cardW, cardH, 10);
+  pop();
+
+  const title = 'GAME OVER';
+  drawRetroText(title, Math.floor((width - title.length * 22) / 2), Math.floor(height / 2 - 96), 22);
+
+  if (isNewHighScore && Math.floor(frameCount / 20) % 2 === 0) {
+    const badge = 'NEW HIGH SCORE';
+    drawRetroText(badge, Math.floor((width - badge.length * 13) / 2), Math.floor(height / 2 - 54), 13);
+  }
+
+  const scoreLine = 'SCORE:' + String(score);
+  drawRetroText(scoreLine, Math.floor((width - scoreLine.length * 14) / 2), Math.floor(height / 2 - 18), 14);
+
+  const highLine = 'HIGH:' + String(highScore);
+  drawRetroText(highLine, Math.floor((width - highLine.length * 12) / 2), Math.floor(height / 2 + 12), 12);
+
+  const levelLine = 'LEVEL:' + String(currentLevel);
+  drawRetroText(levelLine, Math.floor((width - levelLine.length * 12) / 2), Math.floor(height / 2 + 40), 12);
+
+  if (Math.floor(frameCount / 26) % 2 === 0) {
+    const retry = 'PRESS ENTER TO RETRY';
+    drawRetroText(retry, Math.floor((width - retry.length * 12) / 2), Math.floor(height / 2 + 86), 12);
   }
 }
 
+function drawUI() {
+  const accent = getLevelAccent();
+
+  push();
+  noStroke();
+  fill(8, 10, 22);
+  rect(0, 0, width, HUD_HEIGHT);
+  fill(accent.primary);
+  rect(0, HUD_HEIGHT - 2, width, 2);
+  pop();
+
+  // Left: Lives icons + Level badge
+  const startX = 12;
+  const lifeY = 14;
+  const iconWidth = 12;
+  const iconHeight = 16;
+  const spacing = 15;
+  const visibleLives = Math.min(Math.max(0, lives), 4);
+
+  for (let i = 0; i < visibleLives; i++) {
+    image(playerSprites.idle, startX + i * spacing, lifeY, iconWidth, iconHeight);
+  }
+
+  let lvX = startX + Math.max(1, visibleLives) * spacing + 4;
+  if (lives > 4) {
+    const extraTxt = String(lives);
+    drawRetroText(extraTxt, startX + visibleLives * spacing, 17, 10);
+    lvX += extraTxt.length * 10 + 6;
+  }
+
+  const lvStr = 'LV' + String(currentLevel).padStart(2, '0');
+  drawRetroText(lvStr, lvX, 17, 10);
+
+  // Center: Current Score
+  drawRetroText('SCORE', Math.floor(width / 2 - (5 * 8) / 2), 4, 8);
+  const scoreStr = String(score).padStart(2, '0');
+  drawRetroText(scoreStr, Math.floor(width / 2 - (scoreStr.length * 14) / 2), 18, 14);
+
+  // Right: High Score
+  drawRetroText('HIGH', width - 10 - 4 * 8, 4, 8);
+  const hiStr = String(highScore);
+  drawRetroText(hiStr, width - 10 - hiStr.length * 11, 19, 11);
+}
+
 function keyPressed() {
+  gameAudio.markUnlocked();
+
   if (key === 'Enter') {
     if (gameState === 'START' || gameState === 'ENDGAME') {
       startNewGame();
+      return;
     }
+    if (gameState === 'PAUSED') {
+      startNewGame();
+      return;
+    }
+  }
+
+  if (key === 'p' || key === 'P' || key === 'Escape') {
+    if (gameState === 'INGAME' || gameState === 'PAUSED') {
+      togglePause();
+      return;
+    }
+  }
+
+  if (key === 'm' || key === 'M') {
+    toggleMute();
+    return;
+  }
+
+  if (key === 'c' || key === 'C') {
+    toggleCRT();
+    return;
+  }
+
+  if (key === 'v' || key === 'V') {
+    toggleReducedFX();
+    return;
   }
 
   if ((key === 'n' || key === 'N') && gameState === 'INGAME') {
     levelUp();
   }
+}
+
+function toggleMute() {
+  gameAudio.setMuted(!gameAudio.muted);
+  saveSettings();
+  syncDOMState();
+  announceSR(gameAudio.muted ? 'Sonido silenciado' : 'Sonido activado');
+}
+
+function toggleCRT() {
+  crtEnabled = !crtEnabled;
+  saveSettings();
+  syncDOMState();
+}
+
+function toggleReducedFX() {
+  reducedFX = !reducedFX;
+  if (reducedFX) {
+    shakeFrames = 0;
+    shakeMagnitude = 0;
+    particles = [];
+  }
+  saveSettings();
+  syncDOMState();
+}
+
+function toggleTouchControls() {
+  touchVisible = !touchVisible;
+  saveSettings();
+  syncDOMState();
+}
+
+function syncDOMState() {
+  if (typeof document === 'undefined') return;
+
+  const shell = document.getElementById('arcade-shell');
+  const bezel = document.getElementById('cabinet-bezel');
+  const btnPause = document.getElementById('btn-pause');
+  const btnMute = document.getElementById('btn-mute');
+  const btnCrt = document.getElementById('btn-crt');
+  const btnFx = document.getElementById('btn-fx');
+  const btnTouch = document.getElementById('btn-touch');
+
+  if (shell) {
+    shell.classList.toggle('reduced-fx', reducedFX);
+    shell.classList.toggle('show-touch', touchVisible);
+  }
+
+  if (bezel) {
+    bezel.classList.toggle('crt-active', crtEnabled && !reducedFX);
+  }
+
+  if (btnPause) {
+    const isPaused = gameState === 'PAUSED';
+    btnPause.classList.toggle('is-active', isPaused);
+    btnPause.setAttribute('aria-pressed', String(isPaused));
+  }
+
+  if (btnMute) {
+    const activeSound = !gameAudio.muted;
+    btnMute.classList.toggle('is-active', activeSound);
+    btnMute.classList.toggle('is-warning', gameAudio.muted);
+    btnMute.setAttribute('aria-pressed', String(gameAudio.muted));
+  }
+
+  if (btnCrt) {
+    const active = crtEnabled && !reducedFX;
+    btnCrt.classList.toggle('is-active', active);
+    btnCrt.setAttribute('aria-pressed', String(active));
+  }
+
+  if (btnFx) {
+    const fxOn = !reducedFX;
+    btnFx.classList.toggle('is-active', fxOn);
+    btnFx.setAttribute('aria-pressed', String(fxOn));
+  }
+
+  if (btnTouch) {
+    btnTouch.classList.toggle('is-active', touchVisible);
+    btnTouch.setAttribute('aria-pressed', String(touchVisible));
+  }
+}
+
+function syncSidePanelStats() {
+  if (typeof document === 'undefined') return;
+
+  const stateLabels = {
+    START: 'INICIO',
+    INGAME: 'EN JUEGO',
+    PAUSED: 'PAUSA',
+    ENDGAME: 'GAME OVER'
+  };
+  const label = stateLabels[gameState] || gameState;
+
+  if (lastHudSnapshot.state !== label) {
+    lastHudSnapshot.state = label;
+    const el = document.getElementById('hud-state');
+    if (el) el.textContent = label;
+  }
+
+  if (lastHudSnapshot.level !== currentLevel) {
+    lastHudSnapshot.level = currentLevel;
+    const el = document.getElementById('hud-level');
+    if (el) el.textContent = String(currentLevel).padStart(2, '0');
+  }
+
+  if (lastHudSnapshot.score !== score) {
+    lastHudSnapshot.score = score;
+    const el = document.getElementById('hud-score');
+    if (el) el.textContent = String(score);
+  }
+
+  if (lastHudSnapshot.high !== highScore) {
+    lastHudSnapshot.high = highScore;
+    const el = document.getElementById('hud-high');
+    if (el) el.textContent = String(highScore);
+  }
+}
+
+function initUIControls() {
+  if (uiInitialized || typeof document === 'undefined') return;
+  uiInitialized = true;
+
+  const bindClick = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', () => { fn(); el.blur(); });
+  };
+
+  bindClick('btn-pause', () => {
+    if (gameState === 'INGAME' || gameState === 'PAUSED') togglePause();
+  });
+  bindClick('btn-mute', toggleMute);
+  bindClick('btn-crt', toggleCRT);
+  bindClick('btn-fx', toggleReducedFX);
+  bindClick('btn-touch', toggleTouchControls);
+
+  const touchStartBtn = document.getElementById('btn-touch-start');
+  if (touchStartBtn) {
+    touchStartBtn.addEventListener('click', () => {
+      gameAudio.markUnlocked();
+      if (gameState === 'START' || gameState === 'ENDGAME') {
+        startNewGame();
+      } else {
+        togglePause();
+      }
+      touchStartBtn.blur();
+    });
+  }
+
+  const canvasHolder = document.getElementById('canvas-holder');
+  if (canvasHolder) {
+    canvasHolder.addEventListener('click', () => {
+      gameAudio.markUnlocked();
+      if (gameState === 'START' || gameState === 'ENDGAME') {
+        startNewGame();
+      }
+    });
+  }
+
+  // Bind D-pad and Fire pointer controls
+  const inputButtons = document.querySelectorAll('[data-input]');
+  inputButtons.forEach((btn) => {
+    const dir = btn.getAttribute('data-input');
+    if (!dir) return;
+
+    const setPressed = (pressed) => {
+      if (window.touchInput && dir in window.touchInput) {
+        window.touchInput[dir] = pressed;
+      }
+      btn.classList.toggle('is-pressed', pressed);
+    };
+
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      gameAudio.markUnlocked();
+      setPressed(true);
+    });
+    btn.addEventListener('pointerup', () => setPressed(false));
+    btn.addEventListener('pointercancel', () => setPressed(false));
+    btn.addEventListener('pointerleave', () => setPressed(false));
+  });
+
+  // Prevent arrow keys & space from scrolling the viewport
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  // Audio hint handling
+  const audioHint = document.getElementById('audio-hint');
+  window.addEventListener('centipede:audioblocked', () => {
+    if (audioHint && !gameAudio.muted) audioHint.hidden = false;
+  });
+  window.addEventListener('centipede:audiounlocked', () => {
+    if (audioHint) audioHint.hidden = true;
+  });
+  window.addEventListener('pointerdown', () => {
+    gameAudio.markUnlocked();
+  }, { once: true });
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', () => {
+    loadPersistedState();
+    applyLevelThemeToDOM();
+    initUIControls();
+    syncDOMState();
+  });
 }
